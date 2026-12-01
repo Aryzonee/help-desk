@@ -144,6 +144,10 @@ export class UserFormDialogComponent {
                   <button mat-icon-button (click)="deactivate(u)" matTooltip="Desativar" [attr.aria-label]="'Desativar ' + u.name">
                     <mat-icon>person_off</mat-icon>
                   </button>
+                } @else {
+                  <button mat-icon-button (click)="activate(u)" matTooltip="Reativar" [attr.aria-label]="'Reativar ' + u.name">
+                    <mat-icon>person_add</mat-icon>
+                  </button>
                 }
               </td>
             </ng-container>
@@ -210,5 +214,12 @@ export class UserListComponent {
       return;
     }
     this.usersSvc.deactivate(user.id).subscribe(() => this.load());
+  }
+
+  activate(user: User): void {
+    if (!confirm(`Reativar ${user.name}? A pessoa volta a entrar com a senha que tinha.`)) {
+      return;
+    }
+    this.usersSvc.activate(user.id).subscribe(() => this.load());
   }
 }

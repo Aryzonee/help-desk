@@ -18,6 +18,8 @@ interface UserRepository
     /** Desativa o usuário (soft delete). */
     public function deactivate(int $id): void;
 
+    public function activate(int $id): void;
+
     public function findById(int $id): ?User;
 
     public function findByEmail(string $email): ?User;

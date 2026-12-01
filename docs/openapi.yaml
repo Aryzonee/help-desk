@@ -296,6 +296,16 @@ paths:
         '204': { description: Sem conteúdo }
         '409': { $ref: '#/components/responses/Conflict' }
 
+  /api/users/{id}/activate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Users]
+      summary: Reativar usuário desativado (a senha anterior volta a valer)
+      responses:
+        '204': { description: Sem conteúdo }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   # -------------------------------------------------------------- Customers
   /api/customers:
     get:

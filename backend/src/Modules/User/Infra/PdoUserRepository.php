@@ -50,6 +50,11 @@ final class PdoUserRepository implements UserRepository
         $this->db->execute('UPDATE users SET is_active = 0 WHERE id = :id', ['id' => $id], ['id']);
     }
 
+    public function activate(int $id): void
+    {
+        $this->db->execute('UPDATE users SET is_active = 1 WHERE id = :id', ['id' => $id], ['id']);
+    }
+
     public function findById(int $id): ?User
     {
         $row = $this->db->fetchOne('SELECT * FROM users WHERE id = :id', ['id' => $id], ['id']);
