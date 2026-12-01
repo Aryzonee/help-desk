@@ -60,6 +60,10 @@ import { TicketService } from '../ticket.service';
                   <span matListItemLine>{{ t.assigned_name ?? 'Não atribuído' }}</span>
                 </mat-list-item>
                 <mat-list-item>
+                  <span matListItemTitle>Prazo</span>
+                  <span matListItemLine>{{ t.due_at ? (t.due_at | date: 'dd/MM/yyyy') : 'Sem prazo' }}</span>
+                </mat-list-item>
+                <mat-list-item>
                   <span matListItemTitle>Aberto em</span>
                   <span matListItemLine>{{ t.created_at | date: 'dd/MM/yyyy HH:mm' }}</span>
                 </mat-list-item>
