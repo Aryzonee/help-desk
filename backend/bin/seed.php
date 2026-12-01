@@ -73,7 +73,7 @@ if ($existing === null) {
             'user_id'   => $customerUserId,
             'name'      => 'Cliente Exemplo',
             'email'     => $customerEmail,
-            'document'  => '11122233344',
+            'document'  => '39053344705', // CPF válido (dígitos verificadores corretos)
             'phone'     => '(11) 99999-0000',
             'is_active' => 1,
         ]);
