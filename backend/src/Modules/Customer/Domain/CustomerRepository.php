@@ -14,6 +14,8 @@ interface CustomerRepository
 
     public function deactivate(int $id): void;
 
+    public function activate(int $id): void;
+
     public function findById(int $id): ?Customer;
 
     public function findByEmail(string $email): ?Customer;

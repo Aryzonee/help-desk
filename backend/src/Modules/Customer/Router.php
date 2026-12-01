@@ -6,6 +6,7 @@ namespace App\Modules\Customer;
 
 use App\ApplicationBase\Middleware\AuthMiddleware;
 use App\ApplicationBase\Middleware\PermissionMiddleware;
+use App\Modules\Customer\Application\Activate\ActivateCustomerController;
 use App\Modules\Customer\Application\Create\CreateCustomerController;
 use App\Modules\Customer\Application\Delete\DeleteCustomerController;
 use App\Modules\Customer\Application\GetById\GetCustomerByIdController;
@@ -27,6 +28,7 @@ final class Router
             $g->get('/{id:[0-9]+}', [GetCustomerByIdController::class, '__invoke']);
             $g->put('/{id:[0-9]+}', [UpdateCustomerController::class, '__invoke']);
             $g->delete('/{id:[0-9]+}', [DeleteCustomerController::class, '__invoke']);
+            $g->post('/{id:[0-9]+}/activate', [ActivateCustomerController::class, '__invoke']);
         })
             ->add(new PermissionMiddleware('admin', 'analyst'))
             ->add($container->get(AuthMiddleware::class));

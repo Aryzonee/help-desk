@@ -39,4 +39,8 @@ export class CustomerService {
   deactivate(id: number): Observable<void> {
     return this.http.delete<void>(`${environment.apiUrl}/customers/${id}`);
   }
+
+  activate(id: number): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/customers/${id}/activate`, {});
+  }
 }

@@ -365,9 +365,19 @@ paths:
         '200': { description: OK }
     delete:
       tags: [Customers]
-      summary: Desativar cliente
+      summary: Desativar cliente (soft delete; desativa também o login do portal, mantém os chamados)
       responses:
         '204': { description: Sem conteúdo }
+
+  /api/customers/{id}/activate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Customers]
+      summary: Reativar cliente desativado (e o login do portal, se houver)
+      responses:
+        '204': { description: Sem conteúdo }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ------------------------------------------------------------- Categories
   /api/categories:

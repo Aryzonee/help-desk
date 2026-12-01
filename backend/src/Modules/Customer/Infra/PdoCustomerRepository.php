@@ -47,6 +47,11 @@ final class PdoCustomerRepository implements CustomerRepository
         $this->db->execute('UPDATE customers SET is_active = 0 WHERE id = :id', ['id' => $id], ['id']);
     }
 
+    public function activate(int $id): void
+    {
+        $this->db->execute('UPDATE customers SET is_active = 1 WHERE id = :id', ['id' => $id], ['id']);
+    }
+
     public function findById(int $id): ?Customer
     {
         $row = $this->db->fetchOne('SELECT * FROM customers WHERE id = :id', ['id' => $id], ['id']);

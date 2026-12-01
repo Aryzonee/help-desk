@@ -156,6 +156,10 @@ export class CustomerFormDialogComponent {
                   <button mat-icon-button (click)="deactivate(c)" matTooltip="Desativar" [attr.aria-label]="'Desativar ' + c.name">
                     <mat-icon>person_off</mat-icon>
                   </button>
+                } @else {
+                  <button mat-icon-button (click)="activate(c)" matTooltip="Reativar" [attr.aria-label]="'Reativar ' + c.name">
+                    <mat-icon>person_add</mat-icon>
+                  </button>
                 }
               </td>
             </ng-container>
@@ -217,5 +221,13 @@ export class CustomerListComponent {
       return;
     }
     this.customersSvc.deactivate(customer.id).subscribe(() => this.load());
+  }
+
+  activate(customer: Customer): void {
+    const login = customer.user_id ? ' O acesso ao portal também será reativado, com a senha anterior.' : '';
+    if (!confirm(`Reativar o cliente ${customer.name}?${login}`)) {
+      return;
+    }
+    this.customersSvc.activate(customer.id).subscribe(() => this.load());
   }
 }
