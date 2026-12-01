@@ -117,7 +117,7 @@ export class TicketFormComponent implements OnInit {
     customer_id: [null as number | null, this.canChooseCustomer() ? [Validators.required] : []],
     category_id: [null as number | null],
     priority: ['medium' as TicketPriority, [Validators.required]],
-    due_at: [null as string | null],
+    due_at: [null as Date | null],
   });
 
   ngOnInit(): void {
@@ -145,7 +145,8 @@ export class TicketFormComponent implements OnInit {
         customer_id: res.ticket.customer_id,
         category_id: res.ticket.category_id,
         priority: res.ticket.priority,
-        due_at: res.ticket.due_at,
+        // "2026-12-15 00:00:00" vem em hora local; com "T" o Date interpreta como local
+        due_at: res.ticket.due_at ? new Date(res.ticket.due_at.replace(' ', 'T')) : null,
       });
       this.form.controls.customer_id.disable();
       if (this.canChooseCustomer()) {
@@ -179,7 +180,10 @@ export class TicketFormComponent implements OnInit {
       customer_id: raw.customer_id,
       category_id: raw.category_id,
       priority: raw.priority,
-      due_at: raw.due_at,
+      // envia só a data local (YYYY-MM-DD); toISOString converteria para UTC e deslocaria a hora
+      due_at: raw.due_at
+        ? `${raw.due_at.getFullYear()}-${String(raw.due_at.getMonth() + 1).padStart(2, '0')}-${String(raw.due_at.getDate()).padStart(2, '0')}`
+        : null,
     };
 
     const request = this.editing ? this.ticketsSvc.update(this.id, payload) : this.ticketsSvc.create(payload);
