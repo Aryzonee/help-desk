@@ -36,6 +36,11 @@ final class UpdateUserUseCase
             throw new ConflictException('Já existe um usuário com este e-mail.');
         }
 
+        // sem isso o único admin poderia se rebaixar e o sistema ficaria sem administrador
+        if ($actor->id === $user->getId() && $dto->role !== $user->getRole()) {
+            throw new ConflictException('Você não pode alterar o próprio perfil.');
+        }
+
         $user->rename($dto->name);
         $user->changeEmail($dto->email);
         $user->changeRole($dto->role);

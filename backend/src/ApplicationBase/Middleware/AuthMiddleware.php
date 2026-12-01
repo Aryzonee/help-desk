@@ -6,6 +6,7 @@ namespace App\ApplicationBase\Middleware;
 
 use App\ApplicationBase\Auth\AuthenticatedUser;
 use App\ApplicationBase\Auth\JwtService;
+use App\ApplicationBase\Database\DatabaseInterface;
 use App\ApplicationBase\Exceptions\UnauthorizedException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
@@ -20,8 +21,10 @@ final class AuthMiddleware implements MiddlewareInterface
 {
     public const AUTH_USER_ATTRIBUTE = 'auth_user';
 
-    public function __construct(private readonly JwtService $jwt)
-    {
+    public function __construct(
+        private readonly JwtService $jwt,
+        private readonly DatabaseInterface $db,
+    ) {
     }
 
     public function process(Request $request, Handler $handler): Response
@@ -38,7 +41,19 @@ final class AuthMiddleware implements MiddlewareInterface
             throw new UnauthorizedException('Tipo de token inválido.');
         }
 
-        $user = AuthenticatedUser::fromClaims($claims);
+        // o token vale até 1h: confere no banco a cada request para que desativação e
+        // troca de perfil tenham efeito imediato, não só no próximo login
+        $row = $this->db->fetchOne(
+            'SELECT name, email, role, is_active FROM users WHERE id = :id',
+            ['id' => (int) ($claims['sub'] ?? 0)],
+            ['id'],
+        );
+
+        if ($row === null || !(bool) $row['is_active']) {
+            throw new UnauthorizedException('Usuário inativo ou inexistente.');
+        }
+
+        $user = AuthenticatedUser::fromClaims(['sub' => $claims['sub']] + $row);
 
         return $handler->handle($request->withAttribute(self::AUTH_USER_ATTRIBUTE, $user));
     }

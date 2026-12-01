@@ -42,7 +42,7 @@ final class AssignTicketUseCase
 
         $analyst = $this->users->findById($dto->analystId);
 
-        if ($analyst === null || !$analyst->getRole()->isAnalyst()) {
+        if ($analyst === null || !$analyst->getRole()->isAnalyst() || !$analyst->isActive()) {
             throw new ConflictException('O usuário informado deve ser um analista ativo.');
         }
 

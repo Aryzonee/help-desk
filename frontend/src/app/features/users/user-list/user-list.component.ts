@@ -140,9 +140,11 @@ export class UserFormDialogComponent {
               <th mat-header-cell *matHeaderCellDef></th>
               <td mat-cell *matCellDef="let u">
                 <button mat-icon-button (click)="openEdit(u)"><mat-icon>edit</mat-icon></button>
-                <button mat-icon-button (click)="deactivate(u)" matTooltip="Desativar">
-                  <mat-icon>person_off</mat-icon>
-                </button>
+                @if (u.is_active) {
+                  <button mat-icon-button (click)="deactivate(u)" matTooltip="Desativar" [attr.aria-label]="'Desativar ' + u.name">
+                    <mat-icon>person_off</mat-icon>
+                  </button>
+                }
               </td>
             </ng-container>
 
@@ -204,6 +206,9 @@ export class UserListComponent {
   }
 
   deactivate(user: User): void {
+    if (!confirm(`Desativar ${user.name}? A pessoa perde o acesso imediatamente.`)) {
+      return;
+    }
     this.usersSvc.deactivate(user.id).subscribe(() => this.load());
   }
 }
