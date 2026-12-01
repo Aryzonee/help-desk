@@ -22,13 +22,15 @@ final class Router
     public static function register(RouteCollectorProxy $group, ContainerInterface $container): void
     {
         $group->group('/users', function (RouteCollectorProxy $g) use ($container): void {
-            $g->get('', [SearchUsersController::class, '__invoke']);
-            $g->post('', [CreateUserController::class, '__invoke']);
-            $g->get('/{id:[0-9]+}', [GetUserByIdController::class, '__invoke']);
-            $g->put('/{id:[0-9]+}', [UpdateUserController::class, '__invoke']);
-            $g->delete('/{id:[0-9]+}', [DeleteUserController::class, '__invoke']);
+            $admin = new PermissionMiddleware('admin');
+
+            // analista lista só analistas ativos (id/nome) para atribuir chamados — ver SearchUsersUseCase
+            $g->get('', [SearchUsersController::class, '__invoke'])->add(new PermissionMiddleware('admin', 'analyst'));
+            $g->post('', [CreateUserController::class, '__invoke'])->add($admin);
+            $g->get('/{id:[0-9]+}', [GetUserByIdController::class, '__invoke'])->add($admin);
+            $g->put('/{id:[0-9]+}', [UpdateUserController::class, '__invoke'])->add($admin);
+            $g->delete('/{id:[0-9]+}', [DeleteUserController::class, '__invoke'])->add($admin);
         })
-            ->add(new PermissionMiddleware('admin'))
             ->add($container->get(AuthMiddleware::class));
     }
 }

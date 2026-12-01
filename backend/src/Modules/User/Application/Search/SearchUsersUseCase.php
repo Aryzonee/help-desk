@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\User\Application\Search;
 
+use App\ApplicationBase\Middleware\AuthMiddleware;
 use App\ApplicationBase\Response\Page;
 use App\Modules\User\Domain\User;
 use App\Modules\User\Domain\UserRepository;
@@ -19,12 +20,21 @@ final class SearchUsersUseCase
 
     public function execute(Request $request): Page
     {
-        $criteria = UserSearchCriteria::fromQuery($request->getQueryParams());
+        $query = $request->getQueryParams();
+        $isAdmin = $request->getAttribute(AuthMiddleware::AUTH_USER_ATTRIBUTE)?->role === 'admin';
 
-        $page = $this->users->search($criteria);
+        if (!$isAdmin) {
+            // não-admin só enxerga analistas ativos, sem e-mail/perfil
+            $query = ['role' => 'analyst', 'is_active' => '1', 'page' => $query['page'] ?? 1, 'per_page' => $query['per_page'] ?? 100];
+        }
+
+        $page = $this->users->search(UserSearchCriteria::fromQuery($query));
 
         return new Page(
-            array_map(static fn (User $user): array => $user->toArray(), $page->items),
+            array_map(
+                static fn (User $user): array => $isAdmin ? $user->toArray() : ['id' => $user->getId(), 'name' => $user->getName()],
+                $page->items,
+            ),
             $page->total,
             $page->page,
             $page->perPage,

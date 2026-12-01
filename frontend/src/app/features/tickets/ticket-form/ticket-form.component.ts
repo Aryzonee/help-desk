@@ -58,7 +58,7 @@ import { TicketService } from '../ticket.service';
                 <mat-select formControlName="category_id">
                   <mat-option [value]="null">Sem categoria</mat-option>
                   @for (cat of categories; track cat.id) {
-                    <mat-option [value]="cat.id">{{ cat.name }}</mat-option>
+                    <mat-option [value]="cat.id">{{ categoryLabel(cat) }}</mat-option>
                   }
                 </mat-select>
               </mat-form-field>
@@ -133,6 +133,11 @@ export class TicketFormComponent implements OnInit {
     }
   }
 
+  categoryLabel(cat: Category): string {
+    const parent = cat.parent_id ? this.categories.find((c) => c.id === cat.parent_id) : undefined;
+    return parent ? `${parent.name} › ${cat.name}` : cat.name;
+  }
+
   canChooseCustomer(): boolean {
     return this.auth.currentRole() !== 'customer';
   }
@@ -163,7 +168,9 @@ export class TicketFormComponent implements OnInit {
 
   private loadCategories(): void {
     this.categoriesSvc.search('', 1, 100).subscribe((res) => {
+      // ordena por rótulo para subcategorias ficarem junto da categoria pai
       this.categories = res.data;
+      this.categories.sort((a, b) => this.categoryLabel(a).localeCompare(this.categoryLabel(b), 'pt-BR'));
     });
   }
 
