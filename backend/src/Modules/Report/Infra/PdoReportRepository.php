@@ -17,7 +17,7 @@ final class PdoReportRepository implements ReportRepository
     {
         [$where, $params] = $this->period($filters);
 
-        return $this->db->fetchAll(
+        $rows = $this->db->fetchAll(
             "SELECT t.status AS label, COUNT(*) AS total
              FROM tickets t
              {$where}
@@ -25,13 +25,15 @@ final class PdoReportRepository implements ReportRepository
              ORDER BY total DESC",
             $params,
         );
+
+        return array_map(static fn (array $r): array => ['label' => \App\Modules\Ticket\Domain\TicketStatus::from((string) $r['label'])->label()] + $r, $rows);
     }
 
     public function byPriority(array $filters): array
     {
         [$where, $params] = $this->period($filters);
 
-        return $this->db->fetchAll(
+        $rows = $this->db->fetchAll(
             "SELECT t.priority AS label, COUNT(*) AS total, AVG(TIMESTAMPDIFF(HOUR, t.created_at, COALESCE(t.closed_at, NOW()))) AS avg_hours
              FROM tickets t
              {$where}
@@ -39,6 +41,8 @@ final class PdoReportRepository implements ReportRepository
              ORDER BY total DESC",
             $params,
         );
+
+        return array_map(static fn (array $r): array => ['label' => \App\Modules\Ticket\Domain\TicketPriority::from((string) $r['label'])->label()] + $r, $rows);
     }
 
     public function byCategory(array $filters): array

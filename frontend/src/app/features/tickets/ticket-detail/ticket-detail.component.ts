@@ -84,16 +84,16 @@ import { TicketService } from '../ticket.service';
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>Atribuir a analista</mat-label>
                   <mat-select [formControl]="analystCtrl" (selectionChange)="assign()">
-                    <mat-option *ngFor="let a of analysts()" [value]="a.id">
-                      {{ a.name }}
-                    </mat-option>
+                    @for (a of analysts(); track a.id) {
+                      <mat-option [value]="a.id">{{ a.name }}</mat-option>
+                    }
                   </mat-select>
                 </mat-form-field>
               }
 
               <mat-form-field appearance="outline" class="full-width" style="margin-top: 16px">
                 <mat-label>Comentário</mat-label>
-                <textarea matInput formControlName="comment" rows="4" maxlength="1000"></textarea>
+                <textarea matInput [formControl]="commentForm.controls.comment" rows="4" maxlength="1000"></textarea>
               </mat-form-field>
               <button mat-raised-button color="primary" (click)="sendComment()" [disabled]="commentForm.invalid">
                 <mat-icon>send</mat-icon> Comentar

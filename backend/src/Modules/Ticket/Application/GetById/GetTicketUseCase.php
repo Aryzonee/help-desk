@@ -44,7 +44,8 @@ final class GetTicketUseCase
             throw new ForbiddenException('Você não tem acesso a este chamado.');
         }
 
-        $detail = $this->tickets->fetchDetail($id) ?? $ticket->toArray();
+        // fetchDetail traz os nomes (joins); toArray completa com os labels de status/prioridade
+        $detail = ($this->tickets->fetchDetail($id) ?? []) + $ticket->toArray();
 
         $historyEntries = $this->history->findByTicketId($id);
 

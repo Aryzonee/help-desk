@@ -31,7 +31,7 @@ final class ApiResponse
 
     public static function paginated(Response $response, Page $page): Response
     {
-        return self::json($response, ['success' => true, 'data' => $page->items], [
+        return self::ok($response, $page->items, [
             'page'       => $page->page,
             'per_page'   => $page->perPage,
             'total'      => $page->total,

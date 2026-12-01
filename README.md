@@ -95,7 +95,8 @@ mysql -u root -p < database/schema.sql
 php bin/seed.php admin@helpdesk.local Admin@12345
 
 # 3) servidor local
-php -S localhost:8080 -t public
+# (index.php como router: sem ele o servidor embutido trata /api/reports/export.csv como arquivo estático)
+php -S localhost:8080 -t public public/index.php
 ```
 
 Usuários criados pelo seed:
