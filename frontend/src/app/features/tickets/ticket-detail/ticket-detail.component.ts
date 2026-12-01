@@ -91,21 +91,27 @@ import { TicketService } from '../ticket.service';
                 </mat-form-field>
               }
 
-              <mat-form-field appearance="outline" class="full-width" style="margin-top: 16px">
-                <mat-label>Comentário</mat-label>
-                <textarea matInput [formControl]="commentForm.controls.comment" rows="4" maxlength="1000"></textarea>
-              </mat-form-field>
-              <button mat-raised-button color="primary" (click)="sendComment()" [disabled]="commentForm.invalid">
-                <mat-icon>send</mat-icon> Comentar
-              </button>
+              @if (t.status !== 'closed') {
+                <mat-form-field appearance="outline" class="full-width" style="margin-top: 16px">
+                  <mat-label>Comentário</mat-label>
+                  <textarea matInput [formControl]="commentForm.controls.comment" rows="4" maxlength="1000"></textarea>
+                </mat-form-field>
+                <button mat-raised-button color="primary" (click)="sendComment()" [disabled]="commentForm.invalid">
+                  <mat-icon>send</mat-icon> Comentar
+                </button>
+              } @else {
+                <p>Chamado fechado: não aceita novos comentários nem anexos.</p>
+              }
 
               <mat-divider style="margin: 16px 0"></mat-divider>
 
               <h3>Anexos</h3>
-              <input #fileInput type="file" hidden (change)="onFileSelected($event)" />
-              <button mat-stroked-button (click)="fileInput.click()">
-                <mat-icon>attach_file</mat-icon> Anexar arquivo
-              </button>
+              @if (t.status !== 'closed') {
+                <input #fileInput type="file" hidden (change)="onFileSelected($event)" />
+                <button mat-stroked-button (click)="fileInput.click()">
+                  <mat-icon>attach_file</mat-icon> Anexar arquivo
+                </button>
+              }
 
               <mat-list dense>
                 @for (att of attachments(); track att.id) {

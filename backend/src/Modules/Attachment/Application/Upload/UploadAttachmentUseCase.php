@@ -6,6 +6,7 @@ namespace App\Modules\Attachment\Application\Upload;
 
 use App\ApplicationBase\Audit\AuditLogger;
 use App\ApplicationBase\Auth\AuthenticatedUser;
+use App\ApplicationBase\Exceptions\ConflictException;
 use App\ApplicationBase\Exceptions\ForbiddenException;
 use App\ApplicationBase\Exceptions\NotFoundException;
 use App\ApplicationBase\Exceptions\ValidationException;
@@ -52,6 +53,10 @@ final class UploadAttachmentUseCase
 
         if (!$this->policy->canAccess($ticket, $actor, $ownerCustomerId)) {
             throw new ForbiddenException('Você não tem acesso a este chamado.');
+        }
+
+        if ($ticket->isClosed()) {
+            throw new ConflictException('Chamado fechado não aceita novos anexos.');
         }
 
         $stored = $this->storage->store($dto->file);

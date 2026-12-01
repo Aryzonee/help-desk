@@ -6,6 +6,7 @@ namespace App\Modules\Ticket\Application\Comment;
 
 use App\ApplicationBase\Audit\AuditLogger;
 use App\ApplicationBase\Auth\AuthenticatedUser;
+use App\ApplicationBase\Exceptions\ConflictException;
 use App\ApplicationBase\Exceptions\ForbiddenException;
 use App\ApplicationBase\Exceptions\NotFoundException;
 use App\Modules\Customer\Domain\CustomerRepository;
@@ -48,6 +49,10 @@ final class CommentTicketUseCase
             throw new ForbiddenException('Você não tem acesso a este chamado.');
         }
 
+        if ($ticket->isClosed()) {
+            throw new ConflictException('Chamado fechado não aceita novos comentários.');
+        }
+
         $this->history->record(TicketHistoryEntry::record(
             $id,
             $actor->id,
@@ -68,7 +73,7 @@ final class CommentTicketUseCase
         $current = $ticket->getStatus();
         $target  = null;
 
-        if ($actor->role === 'customer' && $current !== TicketStatus::WAITING_CUSTOMER && !$ticket->isClosed()) {
+        if ($actor->role === 'customer' && $current !== TicketStatus::WAITING_CUSTOMER) {
             $target = TicketStatus::WAITING_CUSTOMER;
         } elseif (in_array($actor->role, ['admin', 'analyst'], true) && $current === TicketStatus::WAITING_CUSTOMER) {
             $target = TicketStatus::IN_PROGRESS;
