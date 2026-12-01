@@ -34,7 +34,7 @@ final class PdoReportRepository implements ReportRepository
         [$where, $params] = $this->period($filters);
 
         $rows = $this->db->fetchAll(
-            "SELECT t.priority AS label, COUNT(*) AS total, AVG(TIMESTAMPDIFF(HOUR, t.created_at, COALESCE(t.closed_at, NOW()))) AS avg_hours
+            "SELECT t.priority AS label, COUNT(*) AS total, ROUND(AVG(TIMESTAMPDIFF(MINUTE, t.created_at, COALESCE(t.closed_at, NOW()))) / 60, 1) AS avg_hours
              FROM tickets t
              {$where}
              GROUP BY t.priority
@@ -80,6 +80,14 @@ final class PdoReportRepository implements ReportRepository
     {
         $parts = [];
         $params = [];
+
+        foreach (['date_from', 'date_to'] as $field) {
+            $value = (string) ($filters[$field] ?? '');
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            if ($value !== '' && ($date === false || $date->format('Y-m-d') !== $value)) {
+                throw new \App\ApplicationBase\Exceptions\ValidationException([$field => "O campo {$field} deve ser uma data no formato AAAA-MM-DD."]);
+            }
+        }
 
         if (($filters['date_from'] ?? '') !== '') {
             $parts[] = 't.created_at >= :date_from';

@@ -148,7 +148,9 @@ export class ReportListComponent {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `report_${this.type}_${Date.now()}.csv`;
+        // "Por analista" -> "por-analista" (sem acentos/espaços no nome do arquivo)
+        const slug = REPORT_TYPE_LABELS[this.type].toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '-');
+        link.download = `relatorio_${slug}_${this.toIso(new Date())}.csv`;
         link.click();
         URL.revokeObjectURL(url);
       });
