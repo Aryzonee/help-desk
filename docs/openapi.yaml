@@ -1,0 +1,651 @@
+openapi: 3.0.3
+info:
+  title: Help Desk API
+  description: |
+    API RESTful do sistema de Help Desk (chamados + portal do cliente).
+    Arquitetura modular (Modular Monolith), PHP 8.3, Slim Framework, PDO/MySQL, JWT.
+
+    Autenticação: envie `Authorization: Bearer <access_token>`.
+
+    Perfis:
+    - `admin`    — acesso total.
+    - `analyst`  — chamados, dashboard, relatórios, clientes.
+    - `customer` — portal: cria/consulta/comenta/fecha os próprios chamados.
+  version: 1.0.0
+  contact:
+    name: Corporativo
+servers:
+  - url: http://localhost:8080
+    description: Ambiente local
+tags:
+  - name: Auth
+  - name: Users
+  - name: Customers
+  - name: Categories
+  - name: Tickets
+  - name: Attachments
+  - name: Dashboard
+  - name: Reports
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiSuccess:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        data: {}
+    ApiError:
+      type: object
+      properties:
+        success: { type: boolean, example: false }
+        message: { type: string }
+        errors:
+          type: object
+          additionalProperties: { type: string }
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        total_pages: { type: integer }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, format: password }
+    TokenPair:
+      type: object
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        token_type: { type: string, example: Bearer }
+        expires_in: { type: integer }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [admin, analyst, customer] }
+        role_label: { type: string }
+        is_active: { type: boolean }
+        created_at: { type: string }
+    Customer:
+      type: object
+      properties:
+        id: { type: integer }
+        user_id: { type: integer, nullable: true }
+        name: { type: string }
+        email: { type: string }
+        document: { type: string }
+        phone: { type: string, nullable: true }
+        is_active: { type: boolean }
+        created_at: { type: string }
+    Category:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        parent_id: { type: integer, nullable: true }
+        is_active: { type: boolean }
+    Ticket:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string, example: HD-000001 }
+        subject: { type: string }
+        description: { type: string }
+        customer_id: { type: integer }
+        customer_name: { type: string }
+        category_id: { type: integer, nullable: true }
+        category_name: { type: string, nullable: true }
+        assigned_to: { type: integer, nullable: true }
+        assigned_name: { type: string, nullable: true }
+        status:
+          type: string
+          enum: [open, in_progress, waiting_customer, resolved, closed]
+        priority:
+          type: string
+          enum: [low, medium, high, urgent]
+        due_at: { type: string, nullable: true }
+        closed_at: { type: string, nullable: true }
+        created_at: { type: string }
+    Attachment:
+      type: object
+      properties:
+        id: { type: integer }
+        ticket_id: { type: integer }
+        original_name: { type: string }
+        mime_type: { type: string }
+        size_bytes: { type: integer }
+        created_at: { type: string }
+    HistoryEntry:
+      type: object
+      properties:
+        user_id: { type: integer, nullable: true }
+        user_name: { type: string, nullable: true }
+        action:
+          type: string
+          enum: [created, updated, commented, status_changed, assigned, attachment_added]
+        description: { type: string }
+        created_at: { type: string }
+    Indicators:
+      type: object
+      properties:
+        totals:
+          type: object
+          additionalProperties: { type: integer }
+        by_status: { type: array, items: { type: object } }
+        by_priority: { type: array, items: { type: object } }
+        by_category: { type: array, items: { type: object } }
+        per_analyst: { type: array, items: { type: object } }
+        recent: { type: array, items: { type: object } }
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Health check
+      security: []
+      responses:
+        '200': { description: OK }
+
+  # ---------------------------------------------------------------- Auth
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Autenticar usuário
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200':
+          description: Tokens JWT emitidos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiSuccess' }
+                  - { type: object, properties: { data: { $ref: '#/components/schemas/TokenPair' } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Renovar tokens via refresh token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200':
+          description: Novo par de tokens
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiSuccess' }
+                  - { type: object, properties: { data: { $ref: '#/components/schemas/TokenPair' } } }
+
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Dados do usuário autenticado
+      responses:
+        '200':
+          description: Perfil do usuário logado (com customer_id quando cliente)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiSuccess' }
+                  - { type: object, properties: { data: { type: object } } }
+
+  # ----------------------------------------------------------------- Users
+  /api/users:
+    get:
+      tags: [Users]
+      summary: Buscar usuários (filtros + paginação)
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Busca por nome/e-mail }
+        - { name: role, in: query, schema: { type: string, enum: [admin, analyst, customer] } }
+        - { name: is_active, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 15 } }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiSuccess' }
+                  - { $ref: '#/components/schemas/PageMeta' }
+    post:
+      tags: [Users]
+      summary: Criar usuário (admin/analista/cliente)
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, role]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8 }
+                role: { type: string, enum: [admin, analyst, customer] }
+      responses:
+        '201': { description: Criado }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/users/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Users]
+      summary: Obter usuário por id
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Users]
+      summary: Atualizar usuário
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, role]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, description: Opcional — troca de senha }
+                role: { type: string, enum: [admin, analyst, customer] }
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Users]
+      summary: Desativar usuário (soft delete)
+      responses:
+        '204': { description: Sem conteúdo }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # -------------------------------------------------------------- Customers
+  /api/customers:
+    get:
+      tags: [Customers]
+      summary: Buscar clientes (filtros + paginação)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: is_active, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 15 } }
+      responses:
+        '200': { description: Lista paginada }
+    post:
+      tags: [Customers]
+      summary: Criar cliente (pode criar usuário de acesso com `password`)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, document]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                document: { type: string, description: CPF (11 dígitos) ou CNPJ (14 dígitos) }
+                phone: { type: string }
+                password: { type: string, minLength: 8, description: Opcional — cria conta de acesso do cliente }
+      responses:
+        '201': { description: Criado }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/customers/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Customers]
+      summary: Obter cliente por id
+      responses:
+        '200': { description: OK }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Customers]
+      summary: Atualizar cliente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Customers]
+      summary: Desativar cliente
+      responses:
+        '204': { description: Sem conteúdo }
+
+  # ------------------------------------------------------------- Categories
+  /api/categories:
+    get:
+      tags: [Categories]
+      summary: Buscar categorias
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 15 } }
+      responses:
+        '200': { description: Lista paginada }
+    post:
+      tags: [Categories]
+      summary: Criar categoria (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                parent_id: { type: integer, nullable: true }
+      responses:
+        '201': { description: Criado }
+
+  /api/categories/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Categories]
+      summary: Obter categoria por id
+      responses:
+        '200': { description: OK }
+    put:
+      tags: [Categories]
+      summary: Atualizar categoria (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+      responses:
+        '200': { description: OK }
+    delete:
+      tags: [Categories]
+      summary: Desativar categoria (admin)
+      responses:
+        '204': { description: Sem conteúdo }
+
+  # ---------------------------------------------------------------- Tickets
+  /api/tickets:
+    get:
+      tags: [Tickets]
+      summary: Buscar chamados (filtros avançados + paginação)
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Número, assunto ou nome do cliente }
+        - { name: status, in: query, schema: { type: string, enum: [open, in_progress, waiting_customer, resolved, closed] } }
+        - { name: priority, in: query, schema: { type: string, enum: [low, medium, high, urgent] } }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: customer_id, in: query, schema: { type: integer } }
+        - { name: assigned_to, in: query, schema: { type: integer } }
+        - { name: date_from, in: query, schema: { type: string, format: date } }
+        - { name: date_to, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, default: 15 } }
+      responses:
+        '200': { description: Lista paginada }
+    post:
+      tags: [Tickets]
+      summary: Abrir chamado
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, description, priority]
+              properties:
+                subject: { type: string, minLength: 3, maxLength: 200 }
+                description: { type: string, minLength: 4 }
+                customer_id: { type: integer, description: Obrigatório para admin/analista; ignorado para cliente }
+                category_id: { type: integer }
+                priority: { type: string, enum: [low, medium, high, urgent], default: medium }
+                due_at: { type: string, format: date-time }
+      responses:
+        '201': { description: Chamado criado }
+
+  /api/tickets/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Tickets]
+      summary: Detalhe do chamado + histórico
+      responses:
+        '200':
+          description: Chamado com histórico
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiSuccess' }
+                  - {
+                      type: object,
+                      properties: {
+                        data: {
+                          type: object,
+                          properties: {
+                            ticket: { $ref: '#/components/schemas/Ticket' },
+                            history: { type: array, items: { $ref: '#/components/schemas/HistoryEntry' } },
+                          },
+                        },
+                      },
+                    }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Tickets]
+      summary: Atualizar chamado (admin/analista)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, description, priority]
+              properties:
+                subject: { type: string }
+                description: { type: string }
+                category_id: { type: integer }
+                priority: { type: string, enum: [low, medium, high, urgent] }
+                due_at: { type: string, format: date-time }
+      responses:
+        '200': { description: OK }
+
+  /api/tickets/{id}/close:
+    post:
+      tags: [Tickets]
+      summary: Fechar chamado
+      responses:
+        '200': { description: OK }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /api/tickets/{id}/assign:
+    post:
+      tags: [Tickets]
+      summary: Atribuir chamado a um analista (admin/analista)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [assigned_to]
+              properties:
+                assigned_to: { type: integer }
+      responses:
+        '200': { description: OK }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /api/tickets/{id}/comments:
+    post:
+      tags: [Tickets]
+      summary: Comentar no chamado (transições automáticas de status)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content]
+              properties:
+                content: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: OK }
+
+  # ------------------------------------------------------------- Attachments
+  /api/attachments:
+    post:
+      tags: [Attachments]
+      summary: Upload de anexo (multipart/form-data)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [ticket_id, file]
+              properties:
+                ticket_id: { type: integer }
+                file: { type: string, format: binary }
+      responses:
+        '201': { description: Anexo criado }
+
+  /api/attachments/{id}/download:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Attachments]
+      summary: Baixar anexo
+      responses:
+        '200':
+          description: Binário do arquivo
+          content:
+            application/octet-stream: { schema: { type: string, format: binary } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /api/tickets/{ticketId}/attachments:
+    parameters:
+      - { name: ticketId, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [Attachments]
+      summary: Listar anexos de um chamado
+      responses:
+        '200': { description: OK }
+
+  # --------------------------------------------------------------- Dashboard
+  /api/dashboard/indicators:
+    get:
+      tags: [Dashboard]
+      summary: Indicadores do dashboard (admin/analista)
+      responses:
+        '200':
+          description: Indicadores agregados
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/ApiSuccess' }
+                  - { type: object, properties: { data: { $ref: '#/components/schemas/Indicators' } } }
+
+  # ---------------------------------------------------------------- Reports
+  /api/reports:
+    get:
+      tags: [Reports]
+      summary: Gerar relatório (admin/analista)
+      parameters:
+        - { name: type, in: query, required: true, schema: { type: string, enum: [by_status, by_priority, by_category, by_analyst] } }
+        - { name: date_from, in: query, schema: { type: string, format: date } }
+        - { name: date_to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200': { description: Relatório gerado }
+
+  /api/reports/export.csv:
+    get:
+      tags: [Reports]
+      summary: Exportar relatório em CSV
+      parameters:
+        - { name: type, in: query, required: true, schema: { type: string, enum: [by_status, by_priority, by_category, by_analyst] } }
+        - { name: date_from, in: query, schema: { type: string, format: date } }
+        - { name: date_to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Arquivo CSV
+          content:
+            text/csv: { schema: { type: string } }
+
+responses:
+  Unauthorized:
+    description: Não autenticado
+    content:
+      application/json:
+        schema: { $ref: '#/components/schemas/ApiError' }
+  Forbidden:
+    description: Sem permissão
+    content:
+      application/json:
+        schema: { $ref: '#/components/schemas/ApiError' }
+  NotFound:
+    description: Recurso não encontrado
+    content:
+      application/json:
+        schema: { $ref: '#/components/schemas/ApiError' }
+  Conflict:
+    description: Conflito de estado/regra
+    content:
+      application/json:
+        schema: { $ref: '#/components/schemas/ApiError' }
+  ValidationError:
+    description: Dados inválidos
+    content:
+      application/json:
+        schema: { $ref: '#/components/schemas/ApiError' }

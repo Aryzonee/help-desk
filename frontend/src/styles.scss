@@ -1,0 +1,77 @@
+/* Estilos globais */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background-color: #f5f6fa;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+
+  h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 500;
+  }
+}
+
+.full-width {
+  width: 100%;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+}
+
+.status-open { background-color: #f59e0b; }
+.status-in_progress { background-color: #3b82f6; }
+.status-waiting_customer { background-color: #8b5cf6; }
+.status-resolved { background-color: #10b981; }
+.status-closed { background-color: #6b7280; }
+
+.priority-low { color: #10b981; }
+.priority-medium { color: #f59e0b; }
+.priority-high { color: #ef4444; }
+.priority-urgent { color: #b91c1c; font-weight: 700; }
+
+mat-toolbar-row {
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}

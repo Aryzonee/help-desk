@@ -1,0 +1,204 @@
+import { Component, inject, signal, ViewChild } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MaterialModule } from '../../../shared/material.module';
+import { Customer } from '../../../shared/models/api.models';
+import { CustomerService } from '../customer.service';
+
+@Component({
+  selector: 'app-customer-form-dialog',
+  standalone: true,
+  imports: [MaterialModule, ReactiveFormsModule],
+  template: `
+    <h2 mat-dialog-title>{{ data ? 'Editar cliente' : 'Novo cliente' }}</h2>
+    <mat-dialog-content>
+      <form [formGroup]="form" class="dialog-form">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Nome</mat-label>
+          <input matInput formControlName="name" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>E-mail</mat-label>
+          <input matInput type="email" formControlName="email" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>CPF/CNPJ (somente números)</mat-label>
+          <input matInput formControlName="document" maxlength="14" [attr.disabled]="editing ? '' : null" />
+          @if (form.controls.document.invalid) {
+            <mat-error>Informe 11 (CPF) ou 14 (CNPJ) dígitos.</mat-error>
+          }
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Telefone</mat-label>
+          <input matInput formControlName="phone" />
+        </mat-form-field>
+        @if (editing) {
+          <mat-hint>O documento não pode ser alterado.</mat-hint>
+        } @else {
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Senha de acesso (opcional)</mat-label>
+            <input matInput type="password" formControlName="password" />
+            <mat-hint>Cria uma conta de acesso do cliente.</mat-hint>
+          </mat-form-field>
+        }
+      </form>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button (click)="cancel()">Cancelar</button>
+      <button mat-raised-button color="primary" [disabled]="form.invalid" (click)="save()">Salvar</button>
+    </mat-dialog-actions>
+  `,
+  styles: `
+    .dialog-form { display: flex; flex-direction: column; gap: 4px; min-width: 420px; }
+  `,
+})
+export class CustomerFormDialogComponent {
+  readonly fb = inject(FormBuilder);
+  private readonly dialogRef = inject(MatDialogRef<CustomerFormDialogComponent>);
+
+  readonly data: Partial<Customer> | null = this.dialogRef._containerInstance?._config?.data as
+    | Partial<Customer>
+    | null
+    | undefined ?? null;
+  readonly editing = this.data !== null;
+
+  readonly form = this.fb.nonNullable.group({
+    name: ['', [Validators.required, Validators.minLength(3)]],
+    email: ['', [Validators.required, Validators.email]],
+    document: ['', [Validators.required, Validators.pattern(/^\d{11}$|^\d{14}$/)]],
+    phone: [''],
+    password: ['', [Validators.minLength(8), Validators.maxLength(72)]],
+  });
+
+  constructor() {
+    if (this.data) {
+      this.form.patchValue({
+        name: this.data.name ?? '',
+        email: this.data.email ?? '',
+        document: this.data.document ?? '',
+        phone: this.data.phone ?? '',
+      });
+      this.form.controls.password.disable({ emitEvent: false });
+      this.form.controls.document.disable({ emitEvent: false });
+    }
+  }
+
+  cancel(): void {
+    this.dialogRef.close();
+  }
+
+  save(): void {
+    const raw = this.form.getRawValue();
+    const payload: Record<string, unknown> = {
+      name: raw.name,
+      email: raw.email,
+      phone: raw.phone || null,
+    };
+    if (!this.editing) {
+      payload['document'] = raw.document;
+      if (raw.password) {
+        payload['password'] = raw.password;
+      }
+    }
+    this.dialogRef.close(payload);
+  }
+}
+
+/**
+ * Lista de clientes com CRUD em dialog.
+ */
+@Component({
+  selector: 'app-customer-list',
+  standalone: true,
+  imports: [MaterialModule],
+  template: `
+    <div class="container">
+      <div class="page-header">
+        <h1>Clientes</h1>
+        <button mat-raised-button color="primary" (click)="openCreate()">
+          <mat-icon>add</mat-icon> Novo cliente
+        </button>
+      </div>
+
+      <mat-card>
+        <mat-card-content>
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Buscar cliente</mat-label>
+            <input matInput (input)="onSearch($event)" placeholder="Nome, e-mail ou documento" />
+          </mat-form-field>
+
+          <table mat-table [dataSource]="customers()" class="full-width">
+            <ng-container matColumnDef="name">
+              <th mat-header-cell *matHeaderCellDef>Nome</th>
+              <td mat-cell *matCellDef="let c">{{ c.name }}</td>
+            </ng-container>
+            <ng-container matColumnDef="email">
+              <th mat-header-cell *matHeaderCellDef>E-mail</th>
+              <td mat-cell *matCellDef="let c">{{ c.email }}</td>
+            </ng-container>
+            <ng-container matColumnDef="document">
+              <th mat-header-cell *matHeaderCellDef>Documento</th>
+              <td mat-cell *matCellDef="let c">{{ c.document }}</td>
+            </ng-container>
+            <ng-container matColumnDef="phone">
+              <th mat-header-cell *matHeaderCellDef>Telefone</th>
+              <td mat-cell *matCellDef="let c">{{ c.phone ?? '—' }}</td>
+            </ng-container>
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let c">
+                <button mat-icon-button (click)="openEdit(c)"><mat-icon>edit</mat-icon></button>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="columns"></tr>
+            <tr mat-row *matRowDef="let row; columns: columns"></tr>
+          </table>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  `,
+})
+export class CustomerListComponent {
+  private readonly dialog = inject(MatDialog);
+  private readonly customersSvc = inject(CustomerService);
+
+  readonly columns = ['name', 'email', 'document', 'phone', 'actions'];
+  readonly customers = signal<Customer[]>([]);
+  private searchTerm = '';
+
+  constructor() {
+    this.load();
+  }
+
+  private load(): void {
+    this.customersSvc.search(this.searchTerm, 1, 100).subscribe((res) => this.customers.set(res.data));
+  }
+
+  onSearch(event: Event): void {
+    this.searchTerm = (event.target as HTMLInputElement).value;
+    this.load();
+  }
+
+  openCreate(): void {
+    this.dialog
+      .open(CustomerFormDialogComponent, { width: '480px', data: null })
+      .afterClosed()
+      .subscribe((payload?: Record<string, unknown>) => {
+        if (payload) {
+          this.customersSvc.create(payload as never).subscribe(() => this.load());
+        }
+      });
+  }
+
+  openEdit(customer: Customer): void {
+    this.dialog
+      .open(CustomerFormDialogComponent, { width: '480px', data: customer })
+      .afterClosed()
+      .subscribe((payload?: Record<string, unknown>) => {
+        if (payload) {
+          this.customersSvc.update(customer.id, payload as never).subscribe(() => this.load());
+        }
+      });
+  }
+}

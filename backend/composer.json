@@ -1,0 +1,32 @@
+{
+    "name": "corp/help-desk-api",
+    "description": "Help Desk API - Modular Monolith (PHP 8.3 + Slim 4 + PDO + MySQL + JWT)",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "slim/slim": "^4.14",
+        "slim/psr7": "^1.7",
+        "php-di/php-di": "^7.0",
+        "php-di/slim-bridge": "^3.4",
+        "firebase/php-jwt": "^7.0",
+        "psr/log": "^3.0",
+        "monolog/monolog": "^3.7",
+        "ext-pdo": "*",
+        "ext-json": "*",
+        "ext-mbstring": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/",
+            "App\\Config\\": "config/"
+        }
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true
+    },
+    "scripts": {
+        "seed": "php bin/seed.php"
+    }
+}
