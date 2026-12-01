@@ -57,7 +57,7 @@ import { TicketService } from '../ticket.service';
                 <mat-label>Categoria</mat-label>
                 <mat-select formControlName="category_id">
                   <mat-option [value]="null">Sem categoria</mat-option>
-                  @for (cat of categories; track cat.id) {
+                  @for (cat of availableCategories(); track cat.id) {
                     <mat-option [value]="cat.id">{{ categoryLabel(cat) }}</mat-option>
                   }
                 </mat-select>
@@ -131,6 +131,12 @@ export class TicketFormComponent implements OnInit {
     } else if (this.canChooseCustomer()) {
       this.loadCustomers();
     }
+  }
+
+  /** Só categorias ativas; a categoria atual do chamado aparece mesmo se tiver sido desativada. */
+  availableCategories(): Category[] {
+    const current = this.form.controls.category_id.value;
+    return this.categories.filter((c) => c.is_active || c.id === current);
   }
 
   categoryLabel(cat: Category): string {

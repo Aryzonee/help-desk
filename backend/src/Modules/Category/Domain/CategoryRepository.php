@@ -12,7 +12,10 @@ interface CategoryRepository
 
     public function update(Category $category): void;
 
+    /** Desativa a categoria e as subcategorias dela. */
     public function deactivate(int $id): void;
+
+    public function activate(int $id): void;
 
     public function findById(int $id): ?Category;
 
@@ -22,6 +25,4 @@ interface CategoryRepository
     public function findActives(): array;
 
     public function search(CategorySearchCriteria $criteria): Page;
-
-    public function countTickets(int $categoryId): int;
 }

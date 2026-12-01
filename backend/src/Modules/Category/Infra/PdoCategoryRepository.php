@@ -37,7 +37,13 @@ final class PdoCategoryRepository implements CategoryRepository
 
     public function deactivate(int $id): void
     {
-        $this->db->execute('UPDATE categories SET is_active = 0 WHERE id = :id', ['id' => $id], ['id']);
+        // subcategorias saem junto para não ficarem ativas sob um pai inativo
+        $this->db->execute('UPDATE categories SET is_active = 0 WHERE id = :id OR parent_id = :id', ['id' => $id], ['id']);
+    }
+
+    public function activate(int $id): void
+    {
+        $this->db->execute('UPDATE categories SET is_active = 1 WHERE id = :id', ['id' => $id], ['id']);
     }
 
     public function findById(int $id): ?Category
@@ -91,15 +97,6 @@ final class PdoCategoryRepository implements CategoryRepository
             $total,
             $criteria->page,
             $criteria->perPage,
-        );
-    }
-
-    public function countTickets(int $categoryId): int
-    {
-        return (int) $this->db->fetchValue(
-            'SELECT COUNT(*) FROM tickets WHERE category_id = :category_id',
-            ['category_id' => $categoryId],
-            ['category_id'],
         );
     }
 }

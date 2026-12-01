@@ -432,9 +432,20 @@ paths:
         '200': { description: OK }
     delete:
       tags: [Categories]
-      summary: Desativar categoria (admin)
+      summary: Desativar categoria e subcategorias (admin; soft delete, chamados antigos mantêm a categoria)
       responses:
         '204': { description: Sem conteúdo }
+
+  /api/categories/{id}/activate:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Categories]
+      summary: Reativar categoria (admin). Subcategoria exige o pai ativo; reativar o pai não reativa as subcategorias.
+      responses:
+        '204': { description: Sem conteúdo }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   # ---------------------------------------------------------------- Tickets
   /api/tickets:

@@ -33,4 +33,12 @@ export class CategoryService {
       .put<ApiResponse<Category>>(`${environment.apiUrl}/categories/${id}`, payload)
       .pipe(map((res) => res.data));
   }
+
+  deactivate(id: number): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/categories/${id}`);
+  }
+
+  activate(id: number): Observable<void> {
+    return this.http.post<void>(`${environment.apiUrl}/categories/${id}/activate`, {});
+  }
 }

@@ -51,7 +51,10 @@ export class CategoryFormDialogComponent {
   private readonly data = inject<{ category: Category | null; categories: Category[] }>(MAT_DIALOG_DATA);
   readonly category = this.data.category;
   // dois níveis: só categorias principais podem ser pai (e nunca a própria)
-  readonly parentOptions = this.data.categories.filter((c) => c.parent_id === null && c.id !== this.category?.id);
+  // na edição o pai atual aparece mesmo inativo (o campo fica travado)
+  readonly parentOptions = this.data.categories.filter(
+    (c) => c.parent_id === null && c.id !== this.category?.id && (c.is_active || c.id === this.category?.parent_id),
+  );
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -115,10 +118,23 @@ export class CategoryFormDialogComponent {
               <th mat-header-cell *matHeaderCellDef>Descrição</th>
               <td mat-cell *matCellDef="let c">{{ c.description ?? '—' }}</td>
             </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let c">{{ c.is_active ? 'Ativa' : 'Inativa' }}</td>
+            </ng-container>
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef></th>
               <td mat-cell *matCellDef="let c">
-                <button mat-icon-button (click)="openEdit(c)"><mat-icon>edit</mat-icon></button>
+                <button mat-icon-button (click)="openEdit(c)" [attr.aria-label]="'Editar ' + c.name"><mat-icon>edit</mat-icon></button>
+                @if (c.is_active) {
+                  <button mat-icon-button (click)="deactivate(c)" matTooltip="Desativar" [attr.aria-label]="'Desativar ' + c.name">
+                    <mat-icon>block</mat-icon>
+                  </button>
+                } @else {
+                  <button mat-icon-button (click)="activate(c)" matTooltip="Reativar" [attr.aria-label]="'Reativar ' + c.name">
+                    <mat-icon>check_circle</mat-icon>
+                  </button>
+                }
               </td>
             </ng-container>
 
@@ -137,7 +153,7 @@ export class CategoryListComponent {
   private readonly dialog = inject(MatDialog);
   private readonly categoriesSvc = inject(CategoryService);
 
-  readonly columns = ['name', 'description', 'actions'];
+  readonly columns = ['name', 'description', 'status', 'actions'];
   readonly categories = signal<Category[]>([]);
 
   constructor() {
@@ -175,5 +191,25 @@ export class CategoryListComponent {
           this.categoriesSvc.update(category.id, payload).subscribe(() => this.load());
         }
       });
+  }
+
+  deactivate(category: Category): void {
+    const children = this.categories().filter((c) => c.parent_id === category.id && c.is_active).length;
+    const sub =
+      children === 1 ? ' A subcategoria dela também será desativada.'
+      : children > 1 ? ` As ${children} subcategorias dela também serão desativadas.`
+      : '';
+    if (!confirm(`Desativar a categoria ${category.name}? Ela deixa de aparecer em chamados novos; os chamados antigos não mudam.${sub}`)) {
+      return;
+    }
+    this.categoriesSvc.deactivate(category.id).subscribe(() => this.load());
+  }
+
+  activate(category: Category): void {
+    if (!confirm(`Reativar a categoria ${category.name}?`)) {
+      return;
+    }
+    // erro (ex.: pai inativo) é exibido pelo interceptor
+    this.categoriesSvc.activate(category.id).subscribe(() => this.load());
   }
 }

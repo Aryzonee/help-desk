@@ -50,7 +50,8 @@ final class UpdateTicketUseCase
             throw new ConflictException('Chamado fechado não pode ser editado.');
         }
 
-        if ($dto->categoryId !== null) {
+        // só valida se a categoria mudou: chamado antigo com categoria desativada continua editável
+        if ($dto->categoryId !== null && $dto->categoryId !== $ticket->getCategoryId()) {
             $category = $this->categories->findById($dto->categoryId);
             if ($category === null || !$category->isActive()) {
                 throw new NotFoundException('Categoria não encontrada ou inativa.');

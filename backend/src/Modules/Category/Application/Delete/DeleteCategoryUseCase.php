@@ -6,10 +6,14 @@ namespace App\Modules\Category\Application\Delete;
 
 use App\ApplicationBase\Audit\AuditLogger;
 use App\ApplicationBase\Auth\AuthenticatedUser;
-use App\ApplicationBase\Exceptions\ConflictException;
 use App\ApplicationBase\Exceptions\NotFoundException;
 use App\Modules\Category\Domain\CategoryRepository;
 
+/**
+ * Caso de uso: desativar categoria (soft delete), junto com as subcategorias.
+ * Nunca remove fisicamente: chamados antigos continuam mostrando a categoria;
+ * ela só deixa de ser oferecida em chamados novos.
+ */
 final class DeleteCategoryUseCase
 {
     public function __construct(
@@ -24,10 +28,6 @@ final class DeleteCategoryUseCase
 
         if ($category === null) {
             throw new NotFoundException('Categoria não encontrada.');
-        }
-
-        if ($this->categories->countTickets($id) > 0) {
-            throw new ConflictException('Categoria possui chamados vinculados; ela foi desativada.');
         }
 
         $this->categories->deactivate($id);
