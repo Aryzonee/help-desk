@@ -1,4 +1,7 @@
+import { BreakpointObserver } from '@angular/cdk/layout';
 import { Component, inject, OnInit } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 import { MaterialModule } from '../../shared/material.module';
@@ -19,7 +22,8 @@ interface NavItem {
   imports: [MaterialModule, RouterOutlet, RouterLink, RouterLinkActive],
   template: `
     <mat-sidenav-container class="shell">
-      <mat-sidenav #sidenav mode="side" opened class="sidenav">
+      <!-- celular: menu fechado, abre por cima pelo botão ☰ e fecha ao navegar -->
+      <mat-sidenav #sidenav [mode]="isMobile() ? 'over' : 'side'" [opened]="!isMobile()" class="sidenav">
         <div class="brand">
           <mat-icon>support_agent</mat-icon>
           <span>Help Desk</span>
@@ -32,6 +36,7 @@ interface NavItem {
               [routerLink]="[item.route]"
               routerLinkActive="active-link"
               [routerLinkActiveOptions]="{ exact: false }"
+              (click)="isMobile() && sidenav.close()"
             >
               <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
               <span>{{ item.label }}</span>
@@ -83,6 +88,10 @@ interface NavItem {
 export class ShellComponent implements OnInit {
   readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  readonly isMobile = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 768px)').pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
 
   private readonly navItems: NavItem[] = [
     { label: 'Dashboard', icon: 'dashboard', route: '/dashboard', roles: ['admin', 'analyst'] },

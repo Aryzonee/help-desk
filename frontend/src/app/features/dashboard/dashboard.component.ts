@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { MaterialModule } from '../../shared/material.module';
 import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shared/models/api.models';
@@ -11,7 +12,7 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [MaterialModule, DatePipe],
+  imports: [MaterialModule, DatePipe, RouterLink],
   template: `
     <div class="container">
       <div class="page-header">
@@ -96,6 +97,7 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
         <mat-card style="margin-top: 16px">
           <mat-card-title>Chamados recentes</mat-card-title>
           <mat-card-content>
+            <div class="table-scroll">
             <table class="recent-table">
               <thead>
                 <tr>
@@ -105,8 +107,8 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
               <tbody>
                 @for (t of d.recent; track t.id) {
                   <tr>
-                    <td><strong>{{ t.number }}</strong></td>
-                    <td>{{ t.subject }}</td>
+                    <td><a [routerLink]="['/tickets', t.id]"><strong>{{ t.number }}</strong></a></td>
+                    <td><a [routerLink]="['/tickets', t.id]">{{ t.subject }}</a></td>
                     <td>{{ t.customer_name }}</td>
                     <td>
                       <span class="status-chip status-{{ t.status }}">{{ statusLabel(t.status) }}</span>
@@ -118,6 +120,7 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
                 }
               </tbody>
             </table>
+            </div>
           </mat-card-content>
         </mat-card>
       }
@@ -134,6 +137,7 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
     .bar-row span:first-child { width: 130px; font-size: 13px; }
     .bar-row mat-progress-bar { flex: 1; }
     .bar-value { width: 40px; text-align: right; font-size: 13px; font-weight: 600; }
+    .table-scroll { overflow-x: auto; }
     .recent-table { width: 100%; border-collapse: collapse; font-size: 14px; }
     .recent-table th, .recent-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eee; }
     @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
