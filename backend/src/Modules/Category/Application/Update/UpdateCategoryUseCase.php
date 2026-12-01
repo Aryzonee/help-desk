@@ -32,6 +32,7 @@ final class UpdateCategoryUseCase
         }
 
         $category->rename($dto->name);
+        $category->changeDescription($dto->description);
 
         $this->categories->update($category);
 

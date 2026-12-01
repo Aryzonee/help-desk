@@ -12,7 +12,7 @@ final class Category
     private function __construct(
         private readonly int $id,
         private string $name,
-        private readonly ?string $description,
+        private ?string $description,
         private readonly ?int $parentId,
         private readonly bool $isActive,
         private readonly \DateTimeImmutable $createdAt,
@@ -40,6 +40,11 @@ final class Category
     public function rename(string $name): void
     {
         $this->name = $name;
+    }
+
+    public function changeDescription(?string $description): void
+    {
+        $this->description = $description;
     }
 
     public function getId(): int

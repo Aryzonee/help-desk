@@ -29,8 +29,8 @@ final class PdoCategoryRepository implements CategoryRepository
     public function update(Category $category): void
     {
         $this->db->execute(
-            'UPDATE categories SET name = :name WHERE id = :id',
-            ['name' => $category->getName(), 'id' => $category->getId()],
+            'UPDATE categories SET name = :name, description = :description WHERE id = :id',
+            ['name' => $category->getName(), 'description' => $category->getDescription(), 'id' => $category->getId()],
             ['id'],
         );
     }

@@ -1,16 +1,16 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { MaterialModule } from '../../../shared/material.module';
 import { Category } from '../../../shared/models/api.models';
-import { CategoryService } from '../category.service';
+import { CategoryPayload, CategoryService } from '../category.service';
 
 @Component({
   selector: 'app-category-form-dialog',
   standalone: true,
   imports: [MaterialModule, ReactiveFormsModule],
   template: `
-    <h2 mat-dialog-title>{{ data ? 'Editar categoria' : 'Nova categoria' }}</h2>
+    <h2 mat-dialog-title>{{ category ? 'Editar categoria' : 'Nova categoria' }}</h2>
     <mat-dialog-content>
       <form [formGroup]="form" class="dialog-form">
         <mat-form-field appearance="outline" class="full-width">
@@ -20,6 +20,18 @@ import { CategoryService } from '../category.service';
         <mat-form-field appearance="outline" class="full-width">
           <mat-label>Descrição</mat-label>
           <input matInput formControlName="description" maxlength="255" />
+        </mat-form-field>
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Categoria pai</mat-label>
+          <mat-select formControlName="parent_id">
+            <mat-option [value]="null">Nenhuma (categoria principal)</mat-option>
+            @for (p of parentOptions; track p.id) {
+              <mat-option [value]="p.id">{{ p.name }}</mat-option>
+            }
+          </mat-select>
+          @if (category) {
+            <mat-hint>A categoria pai não pode ser alterada.</mat-hint>
+          }
         </mat-form-field>
       </form>
     </mat-dialog-content>
@@ -36,19 +48,26 @@ export class CategoryFormDialogComponent {
   readonly fb = inject(FormBuilder);
   private readonly dialogRef = inject(MatDialogRef<CategoryFormDialogComponent>);
 
-  readonly data: Partial<Category> | null = (this.dialogRef._containerInstance?._config?.data as Partial<Category> | null) ?? null;
+  private readonly data = inject<{ category: Category | null; categories: Category[] }>(MAT_DIALOG_DATA);
+  readonly category = this.data.category;
+  // dois níveis: só categorias principais podem ser pai (e nunca a própria)
+  readonly parentOptions = this.data.categories.filter((c) => c.parent_id === null && c.id !== this.category?.id);
 
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
     description: [''],
+    parent_id: [null as number | null],
   });
 
   constructor() {
-    if (this.data) {
+    if (this.category) {
       this.form.patchValue({
-        name: this.data.name ?? '',
-        description: this.data.description ?? '',
+        name: this.category.name,
+        description: this.category.description ?? '',
+        parent_id: this.category.parent_id,
       });
+      // a API só define o pai na criação
+      this.form.controls.parent_id.disable();
     }
   }
 
@@ -61,6 +80,7 @@ export class CategoryFormDialogComponent {
     this.dialogRef.close({
       name: raw.name,
       description: raw.description || null,
+      ...(this.category ? {} : { parent_id: raw.parent_id }),
     });
   }
 }
@@ -83,7 +103,13 @@ export class CategoryFormDialogComponent {
           <table mat-table [dataSource]="categories()" class="full-width">
             <ng-container matColumnDef="name">
               <th mat-header-cell *matHeaderCellDef>Nome</th>
-              <td mat-cell *matCellDef="let c">{{ c.name }}</td>
+              <td mat-cell *matCellDef="let c">
+                @if (c.parent_id) {
+                  <span class="child">↳ {{ c.name }}</span>
+                } @else {
+                  <strong>{{ c.name }}</strong>
+                }
+              </td>
             </ng-container>
             <ng-container matColumnDef="description">
               <th mat-header-cell *matHeaderCellDef>Descrição</th>
@@ -103,6 +129,9 @@ export class CategoryFormDialogComponent {
       </mat-card>
     </div>
   `,
+  styles: `
+    .child { padding-left: 24px; color: #555; }
+  `,
 })
 export class CategoryListComponent {
   private readonly dialog = inject(MatDialog);
@@ -116,14 +145,21 @@ export class CategoryListComponent {
   }
 
   private load(): void {
-    this.categoriesSvc.search('', 1, 100).subscribe((res) => this.categories.set(res.data));
+    this.categoriesSvc.search('', 1, 100).subscribe((res) => this.categories.set(this.asTree(res.data)));
+  }
+
+  /** Cada categoria principal seguida das suas subcategorias; filhas sem pai na lista vão ao fim. */
+  private asTree(all: Category[]): Category[] {
+    const roots = all.filter((c) => c.parent_id === null);
+    const ordered = roots.flatMap((r) => [r, ...all.filter((c) => c.parent_id === r.id)]);
+    return [...ordered, ...all.filter((c) => !ordered.includes(c))];
   }
 
   openCreate(): void {
     this.dialog
-      .open(CategoryFormDialogComponent, { width: '440px', data: null })
+      .open(CategoryFormDialogComponent, { width: '440px', data: { category: null, categories: this.categories() } })
       .afterClosed()
-      .subscribe((payload?: { name: string; description: string | null }) => {
+      .subscribe((payload?: CategoryPayload) => {
         if (payload) {
           this.categoriesSvc.create(payload).subscribe(() => this.load());
         }
@@ -132,9 +168,9 @@ export class CategoryListComponent {
 
   openEdit(category: Category): void {
     this.dialog
-      .open(CategoryFormDialogComponent, { width: '440px', data: category })
+      .open(CategoryFormDialogComponent, { width: '440px', data: { category, categories: this.categories() } })
       .afterClosed()
-      .subscribe((payload?: { name: string; description: string | null }) => {
+      .subscribe((payload?: CategoryPayload) => {
         if (payload) {
           this.categoriesSvc.update(category.id, payload).subscribe(() => this.load());
         }
