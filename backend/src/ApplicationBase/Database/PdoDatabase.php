@@ -30,6 +30,9 @@ final class PdoDatabase implements DatabaseInterface
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
+
+        // mesmo fuso do PHP: CURRENT_TIMESTAMP do MySQL e new DateTimeImmutable() ficam consistentes
+        $this->pdo->exec(sprintf("SET time_zone = '%s'", date('P')));
     }
 
     public function execute(string $sql, array $params = [], array $intParams = []): void

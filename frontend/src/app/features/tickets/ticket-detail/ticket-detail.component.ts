@@ -111,7 +111,7 @@ import { TicketService } from '../ticket.service';
                 @for (att of attachments(); track att.id) {
                   <mat-list-item>
                     <mat-icon matListItemIcon>insert_drive_file</mat-icon>
-                    <a matListItemTitle [href]="ticketsSvc.downloadUrl(att.id)" target="_blank">
+                    <a matListItemTitle href="#" (click)="$event.preventDefault(); download(att)">
                       {{ att.original_name }}
                     </a>
                     <span matListItemLine>{{ formatSize(att.size_bytes) }}</span>
@@ -255,6 +255,17 @@ export class TicketDetailComponent implements OnInit {
     this.ticketsSvc.upload(t.id, file).subscribe(() => {
       input.value = '';
       this.ticketsSvc.listAttachments(t.id).subscribe((atts) => this.attachments.set(atts));
+    });
+  }
+
+  download(att: Attachment): void {
+    this.ticketsSvc.download(att.id).subscribe((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = att.original_name;
+      a.click();
+      URL.revokeObjectURL(url);
     });
   }
 

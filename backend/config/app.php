@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 
+date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'America/Sao_Paulo');
+
 return [
     'app' => [
         'name' => 'Help Desk API',

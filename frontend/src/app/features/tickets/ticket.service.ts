@@ -111,7 +111,8 @@ export class TicketService {
       .pipe(map((res) => res.data));
   }
 
-  downloadUrl(attachmentId: number): string {
-    return `${environment.apiUrl}/attachments/${attachmentId}/download`;
+  // via HttpClient para o interceptor anexar o token (um <a href> direto recebe 401)
+  download(attachmentId: number): Observable<Blob> {
+    return this.http.get(`${environment.apiUrl}/attachments/${attachmentId}/download`, { responseType: 'blob' });
   }
 }

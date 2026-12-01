@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Attachment\Infra;
 
+use App\ApplicationBase\Exceptions\ValidationException;
 use App\Modules\Attachment\Domain\StoredFile;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
@@ -36,18 +37,19 @@ final class LocalFileStorage
 
     public function store(UploadedFileInterface $file): StoredFile
     {
-        if ($file->getError() !== UPLOAD_ERR_OK) {
-            throw new RuntimeException('Falha no upload do arquivo.');
+        $size = (int) $file->getSize();
+        $tooBig = in_array($file->getError(), [UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE], true) || $size > self::MAX_SIZE;
+        if ($tooBig) {
+            throw new ValidationException(['file' => 'Arquivo excede o tamanho máximo de 10 MB.'], 'Arquivo excede o tamanho máximo de 10 MB.');
         }
 
-        $size = (int) $file->getSize();
-        if ($size > self::MAX_SIZE) {
-            throw new RuntimeException('Arquivo excede o tamanho máximo de 10 MB.');
+        if ($file->getError() !== UPLOAD_ERR_OK) {
+            throw new ValidationException(['file' => 'Falha no upload do arquivo.'], 'Falha no upload do arquivo.');
         }
 
         $mimeType = (string) $file->getClientMediaType();
         if (!in_array($mimeType, self::ALLOWED_MIME_TYPES, true)) {
-            throw new RuntimeException('Tipo de arquivo não permitido.');
+            throw new ValidationException(['file' => 'Tipo de arquivo não permitido.'], 'Tipo de arquivo não permitido.');
         }
 
         $extension   = strtolower(pathinfo((string) $file->getClientFilename(), PATHINFO_EXTENSION));
