@@ -36,6 +36,10 @@ final class AssignTicketUseCase
             throw new NotFoundException('Chamado não encontrado.');
         }
 
+        if ($ticket->isClosed()) {
+            throw new ConflictException('Chamado fechado não pode ser atribuído.');
+        }
+
         $analyst = $this->users->findById($dto->analystId);
 
         if ($analyst === null || !$analyst->getRole()->isAnalyst()) {

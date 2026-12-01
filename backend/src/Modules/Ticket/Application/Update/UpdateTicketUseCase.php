@@ -6,6 +6,7 @@ namespace App\Modules\Ticket\Application\Update;
 
 use App\ApplicationBase\Audit\AuditLogger;
 use App\ApplicationBase\Auth\AuthenticatedUser;
+use App\ApplicationBase\Exceptions\ConflictException;
 use App\ApplicationBase\Exceptions\ForbiddenException;
 use App\ApplicationBase\Exceptions\NotFoundException;
 use App\Modules\Category\Domain\CategoryRepository;
@@ -43,6 +44,10 @@ final class UpdateTicketUseCase
 
         if (!$this->policy->sameRole($actor->role, 'admin', 'analyst')) {
             throw new ForbiddenException('Somente admin/analista podem editar chamados.');
+        }
+
+        if ($ticket->isClosed()) {
+            throw new ConflictException('Chamado fechado não pode ser editado.');
         }
 
         if ($dto->categoryId !== null) {

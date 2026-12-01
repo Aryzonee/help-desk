@@ -18,7 +18,7 @@ import { TicketService } from '../ticket.service';
         <div class="page-header">
           <h1>{{ t.number }} — {{ t.subject }}</h1>
           <div class="header-actions">
-            @if (canEdit()) {
+            @if (canEdit() && !t.closed_at) {
               <button mat-stroked-button [routerLink]="['/tickets', t.id, 'edit']">
                 <mat-icon>edit</mat-icon> Editar
               </button>
@@ -84,7 +84,7 @@ import { TicketService } from '../ticket.service';
           <mat-card>
             <mat-card-title>Ações</mat-card-title>
             <mat-card-content class="actions">
-              @if (canAssign()) {
+              @if (canAssign() && !t.closed_at) {
                 <mat-form-field appearance="outline" class="full-width">
                   <mat-label>Atribuir a analista</mat-label>
                   <mat-select [formControl]="analystCtrl" (selectionChange)="assign()">
@@ -104,7 +104,7 @@ import { TicketService } from '../ticket.service';
                   <mat-icon>send</mat-icon> Comentar
                 </button>
               } @else {
-                <p>Chamado fechado: não aceita novos comentários nem anexos.</p>
+                <p>Chamado fechado: não aceita mais alterações, comentários nem anexos.</p>
               }
 
               <mat-divider style="margin: 16px 0"></mat-divider>

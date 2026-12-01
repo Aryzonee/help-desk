@@ -125,7 +125,7 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
   `,
   styles: `
     .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
-    .stat-card { display: flex; align-items: center; gap: 12px; padding: 16px; }
+    .stat-card { display: flex; flex-direction: row; align-items: center; gap: 12px; padding: 16px; }
     .stat-card mat-icon { font-size: 36px; width: 36px; height: 36px; }
     .stat-value { font-size: 28px; font-weight: 600; }
     .stat-label { color: #666; font-size: 13px; }
