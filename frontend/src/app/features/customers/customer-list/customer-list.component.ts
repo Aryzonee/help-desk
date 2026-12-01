@@ -144,10 +144,19 @@ export class CustomerFormDialogComponent {
               <th mat-header-cell *matHeaderCellDef>Telefone</th>
               <td mat-cell *matCellDef="let c">{{ c.phone ?? '—' }}</td>
             </ng-container>
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>Status</th>
+              <td mat-cell *matCellDef="let c">{{ c.is_active ? 'Ativo' : 'Inativo' }}</td>
+            </ng-container>
             <ng-container matColumnDef="actions">
               <th mat-header-cell *matHeaderCellDef></th>
               <td mat-cell *matCellDef="let c">
-                <button mat-icon-button (click)="openEdit(c)"><mat-icon>edit</mat-icon></button>
+                <button mat-icon-button (click)="openEdit(c)" [attr.aria-label]="'Editar ' + c.name"><mat-icon>edit</mat-icon></button>
+                @if (c.is_active) {
+                  <button mat-icon-button (click)="deactivate(c)" matTooltip="Desativar" [attr.aria-label]="'Desativar ' + c.name">
+                    <mat-icon>person_off</mat-icon>
+                  </button>
+                }
               </td>
             </ng-container>
 
@@ -163,7 +172,7 @@ export class CustomerListComponent {
   private readonly dialog = inject(MatDialog);
   private readonly customersSvc = inject(CustomerService);
 
-  readonly columns = ['name', 'email', 'document', 'phone', 'actions'];
+  readonly columns = ['name', 'email', 'document', 'phone', 'status', 'actions'];
   readonly customers = signal<Customer[]>([]);
   private searchTerm = '';
 
@@ -200,5 +209,13 @@ export class CustomerListComponent {
           this.customersSvc.update(customer.id, payload as never).subscribe(() => this.load());
         }
       });
+  }
+
+  deactivate(customer: Customer): void {
+    const login = customer.user_id ? ' O acesso ao portal também será desativado.' : '';
+    if (!confirm(`Desativar o cliente ${customer.name}? Os chamados e o histórico são mantidos.${login}`)) {
+      return;
+    }
+    this.customersSvc.deactivate(customer.id).subscribe(() => this.load());
   }
 }

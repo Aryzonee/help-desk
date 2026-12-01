@@ -35,4 +35,8 @@ export class CustomerService {
       .put<ApiResponse<Customer>>(`${environment.apiUrl}/customers/${id}`, payload)
       .pipe(map((res) => res.data));
   }
+
+  deactivate(id: number): Observable<void> {
+    return this.http.delete<void>(`${environment.apiUrl}/customers/${id}`);
+  }
 }
