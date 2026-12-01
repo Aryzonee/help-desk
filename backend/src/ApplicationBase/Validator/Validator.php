@@ -105,6 +105,40 @@ final class Validator
         return $this;
     }
 
+    public function cpfCnpj(string $field): self
+    {
+        $this->rules[$field][] = 'cpfCnpj';
+        return $this;
+    }
+
+    /** CPF (11) ou CNPJ (14) só com dígitos, com os dois dígitos verificadores corretos. */
+    public static function isValidCpfCnpj(string $doc): bool
+    {
+        $len = strlen($doc);
+        if (!ctype_digit($doc) || ($len !== 11 && $len !== 14) || count(array_unique(str_split($doc))) === 1) {
+            return false;
+        }
+
+        // CPF: pesos 10..2 e 11..2; CNPJ: 5..2,9..2 e 6..2,9..2
+        $weights = $len === 11
+            ? [range(10, 2), range(11, 2)]
+            : [[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]];
+
+        foreach ($weights as $w) {
+            $n = count($w);
+            $sum = 0;
+            for ($i = 0; $i < $n; $i++) {
+                $sum += (int) $doc[$i] * $w[$i];
+            }
+            $digit = $sum % 11 < 2 ? 0 : 11 - $sum % 11;
+            if ((int) $doc[$n] !== $digit) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function fails(): bool
     {
         $this->lastErrors = [];
@@ -157,6 +191,7 @@ final class Validator
             'in'        => !in_array($value, explode(',', (string) $param), true) ? "O campo {$field} possui um valor inválido." : null,
             'date'      => strtotime((string) $value) === false ? "O campo {$field} deve ser uma data válida." : null,
             'boolean'   => !in_array($value, [true, false, 1, 0, '1', '0', 'true', 'false'], true) ? "O campo {$field} deve ser booleano." : null,
+            'cpfCnpj'   => !self::isValidCpfCnpj((string) $value) ? "O campo {$field} deve ser um CPF ou CNPJ válido." : null,
             'regex'     => preg_match((string) base64_decode((string) $param), (string) $value) !== 1 ? "O campo {$field} está em um formato inválido." : null,
             default     => null,
         };

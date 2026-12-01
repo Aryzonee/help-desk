@@ -28,7 +28,9 @@ final class PdoDatabase implements DatabaseInterface
         $this->pdo = new PDO($dsn, $config['username'], $config['password'], [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
+            // emulação permite repetir o mesmo placeholder (ex.: :q em vários LIKE) — nativo dá HY093.
+            // Seguro contra injeção porque o charset vai no DSN; no PHP 8.1+ os tipos continuam nativos.
+            PDO::ATTR_EMULATE_PREPARES   => true,
         ]);
 
         // mesmo fuso do PHP: CURRENT_TIMESTAMP do MySQL e new DateTimeImmutable() ficam consistentes

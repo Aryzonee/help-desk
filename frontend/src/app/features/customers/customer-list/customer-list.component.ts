@@ -22,10 +22,10 @@ import { CustomerService } from '../customer.service';
           <input matInput type="email" formControlName="email" />
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
-          <mat-label>CPF/CNPJ (somente números)</mat-label>
-          <input matInput formControlName="document" maxlength="14" [attr.disabled]="editing ? '' : null" />
+          <mat-label>CPF/CNPJ</mat-label>
+          <input matInput formControlName="document" maxlength="18" [attr.disabled]="editing ? '' : null" />
           @if (form.controls.document.invalid) {
-            <mat-error>Informe 11 (CPF) ou 14 (CNPJ) dígitos.</mat-error>
+            <mat-error>Informe um CPF (11 dígitos) ou CNPJ (14 dígitos), com ou sem pontuação.</mat-error>
           }
         </mat-form-field>
         <mat-form-field appearance="outline" class="full-width">
@@ -65,7 +65,7 @@ export class CustomerFormDialogComponent {
   readonly form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
     email: ['', [Validators.required, Validators.email]],
-    document: ['', [Validators.required, Validators.pattern(/^\d{11}$|^\d{14}$/)]],
+    document: ['', [Validators.required, Validators.pattern(/^\d{3}\.?\d{3}\.?\d{3}-?\d{2}$|^\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}$/)]],
     phone: [''],
     password: ['', [Validators.minLength(8), Validators.maxLength(72)]],
   });
@@ -95,7 +95,7 @@ export class CustomerFormDialogComponent {
       phone: raw.phone || null,
     };
     if (!this.editing) {
-      payload['document'] = raw.document;
+      payload['document'] = raw.document.replace(/\D/g, '');
       if (raw.password) {
         payload['password'] = raw.password;
       }
