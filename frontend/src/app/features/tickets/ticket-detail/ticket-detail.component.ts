@@ -1,7 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { MaterialModule } from '../../../shared/material.module';
 import { Attachment, TicketDetail, TicketDetailResponse } from '../../../shared/models/api.models';
@@ -184,6 +184,7 @@ export class TicketDetailComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   readonly ticket = signal<TicketDetail | null>(null);
   readonly history = signal<TicketDetailResponse['history']>([]);
@@ -202,9 +203,13 @@ export class TicketDetailComponent implements OnInit {
   }
 
   private load(id: number): void {
-    this.ticketsSvc.getById(id).subscribe((res) => {
-      this.ticket.set(res.ticket);
-      this.history.set(res.history);
+    this.ticketsSvc.getById(id).subscribe({
+      next: (res) => {
+        this.ticket.set(res.ticket);
+        this.history.set(res.history);
+      },
+      // sem acesso / inexistente: o interceptor já mostra a mensagem; volta para a lista
+      error: () => this.router.navigate(['/tickets']),
     });
     this.ticketsSvc.listAttachments(id).subscribe((atts) => this.attachments.set(atts));
 

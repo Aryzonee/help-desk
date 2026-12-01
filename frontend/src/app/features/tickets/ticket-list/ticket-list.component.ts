@@ -113,6 +113,11 @@ import { TicketService } from '../ticket.service';
 
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            <tr class="mat-mdc-row" *matNoDataRow>
+              <td class="mat-mdc-cell" [attr.colspan]="columns.length" style="padding: 16px">
+                {{ loading() ? 'Carregando…' : 'Nenhum chamado encontrado.' }}
+              </td>
+            </tr>
           </table>
 
           <mat-paginator
