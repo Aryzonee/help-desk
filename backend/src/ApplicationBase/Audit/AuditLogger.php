@@ -36,4 +36,25 @@ final class AuditLogger
             'ip_address'  => $ipAddress,
         ]);
     }
+
+    /**
+     * Falhas de login recentes para o e-mail e para o IP (usa os registros 'auth.login_failed').
+     *
+     * @return array{email: int, ip: int}
+     */
+    public function recentLoginFailures(string $email, ?string $ipAddress, int $minutes): array
+    {
+        $since = (new \DateTimeImmutable("-{$minutes} minutes"))->format('Y-m-d H:i:s');
+
+        $row = $this->db->fetchOne(
+            "SELECT
+                COALESCE(SUM(LOWER(JSON_UNQUOTE(JSON_EXTRACT(details, '$.email'))) = LOWER(:email)), 0) AS by_email,
+                COALESCE(SUM(ip_address = :ip), 0) AS by_ip
+             FROM audit_logs
+             WHERE action = 'auth.login_failed' AND created_at >= :since",
+            ['email' => $email, 'ip' => $ipAddress ?? '', 'since' => $since],
+        );
+
+        return ['email' => (int) ($row['by_email'] ?? 0), 'ip' => (int) ($row['by_ip'] ?? 0)];
+    }
 }

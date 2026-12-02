@@ -15,7 +15,7 @@ backend/
     │   ├── Exceptions/           #   hierarquia de exceções HTTP-aware
     │   ├── Middleware/           #   Erro global, Auth, Permissão, CORS
     │   ├── Response/             #   envelope JSON (ApiResponse, Page)
-    │   ├── Security/             #   PasswordHasher (Argon2id)
+    │   ├── Security/             #   PasswordHasher (password_hash, PASSWORD_DEFAULT/bcrypt)
     │   └── Validator/            #   validação fluente por regras
     └── Modules/
         ├── Auth/                 # login, refresh, me
@@ -88,11 +88,17 @@ Modules/<Feature>/
 cd backend
 composer install
 
+# 0) ambiente local: sem APP_ENV=dev a API se trata como produção e exige JWT_SECRET
+export APP_ENV=dev            # PowerShell: $env:APP_ENV = 'dev'
+
 # 1) crie o schema
 mysql -u root -p < database/schema.sql
 
 # 2) seed (usuários iniciais + categorias)
-php bin/seed.php admin@helpdesk.local Admin@12345
+#    dev: usa as senhas da tabela abaixo
+#    produção: informe as seis credenciais (as senhas da tabela são recusadas)
+#    php bin/seed.php <admin-email> <admin-senha> <analista-email> <analista-senha> <cliente-email> <cliente-senha>
+php bin/seed.php
 
 # 3) servidor local
 # (index.php como router: sem ele o servidor embutido trata /api/reports/export.csv como arquivo estático;
@@ -100,7 +106,7 @@ php bin/seed.php admin@helpdesk.local Admin@12345
 php -d upload_max_filesize=10M -d post_max_size=12M -S localhost:8080 -t public public/index.php
 ```
 
-Usuários criados pelo seed:
+Usuários criados pelo seed **em dev** (nunca use estas senhas em produção):
 
 | Perfil    | E-mail                      | Senha          |
 |-----------|-----------------------------|----------------|
@@ -111,6 +117,17 @@ Usuários criados pelo seed:
 > Configurações (banco, JWT, CORS, uploads) ficam em `backend/config/app.php` e podem ser
 > sobrescritas por variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`,
 > `JWT_SECRET`, `CORS_ORIGIN`, ...).
+
+### Testes de segurança
+
+Repetem contra a API local os ataques da auditoria (token forjado, força bruta, sessão após troca
+de senha, upload disfarçado, acesso a dados de outro cliente) e falham se algum voltar a funcionar.
+Criam os próprios dados e apagam tudo no fim.
+
+```bash
+cd backend
+APP_ENV=dev php tests/security.php     # API rodando em http://127.0.0.1:8080
+```
 
 ## Frontend — instalação
 
@@ -170,8 +187,11 @@ curl -X POST http://localhost:8080/api/attachments \
 
 ## Notas de segurança em produção
 
-- Troque `JWT_SECRET` por um valor aleatório longo.
+- `JWT_SECRET` é obrigatório fora de dev (mínimo 32 caracteres; a API não sobe sem ele).
+  Gere com: `php -r "echo bin2hex(random_bytes(32));"`
+- Fora de dev o debug fica desligado: erros internos não expõem mensagens.
+- Login: após 5 falhas para o mesmo e-mail (ou 20 do mesmo IP) em 15 min, responde 429.
+- Trocar a senha de um usuário encerra todas as sessões dele.
 - Sirva a API atrás de HTTPS (o middleware CORS já é configurável por origem).
-- `APP_DEBUG=false` oculta mensagens internas de erro.
 - O `LocalFileStorage` é uma porta simples; para produção, implemente storage S3
   (S3-compatible) mantendo a mesma assinatura.

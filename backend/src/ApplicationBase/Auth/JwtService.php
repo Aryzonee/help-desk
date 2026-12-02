@@ -25,14 +25,29 @@ final class JwtService
     ) {
     }
 
-    public function issueAccessToken(AuthenticatedUser $user): string
+    public function issueAccessToken(AuthenticatedUser $user, string $passwordHash): string
     {
-        return $this->encode($user, 'access', $this->accessTtl);
+        return $this->encode($user, 'access', $this->accessTtl, $passwordHash);
     }
 
-    public function issueRefreshToken(AuthenticatedUser $user): string
+    public function issueRefreshToken(AuthenticatedUser $user, string $passwordHash): string
     {
-        return $this->encode($user, 'refresh', $this->refreshTtl);
+        return $this->encode($user, 'refresh', $this->refreshTtl, $passwordHash);
+    }
+
+    /**
+     * Marca derivada do hash da senha atual: trocar a senha muda a marca e invalida
+     * todos os tokens já emitidos. HMAC para o hash nunca sair do servidor.
+     */
+    public function passwordStamp(string $passwordHash): string
+    {
+        return substr(hash_hmac('sha256', $passwordHash, $this->secret), 0, 16);
+    }
+
+    /** @param array<string, mixed> $claims */
+    public function matchesPassword(array $claims, string $passwordHash): bool
+    {
+        return hash_equals($this->passwordStamp($passwordHash), (string) ($claims['pwv'] ?? ''));
     }
 
     /**
@@ -43,14 +58,20 @@ final class JwtService
     public function decode(string $token): array
     {
         try {
-            $decoded = JWT::decode($token, new Key($this->secret, 'HS256'));
-            return (array) $decoded;
+            $claims = (array) JWT::decode($token, new Key($this->secret, 'HS256'));
         } catch (\Throwable) {
             throw new UnauthorizedException('Token inválido ou expirado.');
         }
+
+        // a biblioteca não confere emissor/público; sem isso um token de outro sistema com o mesmo segredo passaria
+        if (($claims['iss'] ?? null) !== $this->issuer || ($claims['aud'] ?? null) !== $this->audience) {
+            throw new UnauthorizedException('Token inválido ou expirado.');
+        }
+
+        return $claims;
     }
 
-    private function encode(AuthenticatedUser $user, string $type, int $ttl): string
+    private function encode(AuthenticatedUser $user, string $type, int $ttl, string $passwordHash): string
     {
         $now = time();
 
@@ -65,6 +86,7 @@ final class JwtService
             'name'  => $user->name,
             'email' => $user->email,
             'role'  => $user->role,
+            'pwv'   => $this->passwordStamp($passwordHash),
         ];
 
         return JWT::encode($payload, $this->secret, 'HS256');

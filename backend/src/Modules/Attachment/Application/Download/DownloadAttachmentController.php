@@ -28,6 +28,8 @@ final class DownloadAttachmentController
         return $response
             ->withHeader('Content-Type', $file['mime_type'] . '; charset=utf-8')
             ->withHeader('Content-Disposition', "attachment; filename*=UTF-8''" . $safeName)
-            ->withHeader('Content-Length', (string) strlen($file['contents']));
+            ->withHeader('Content-Length', (string) strlen($file['contents']))
+            // anexos antigos guardam o tipo declarado pelo cliente: o navegador não deve adivinhar outro
+            ->withHeader('X-Content-Type-Options', 'nosniff');
     }
 }

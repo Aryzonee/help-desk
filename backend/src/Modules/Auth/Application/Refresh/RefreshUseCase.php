@@ -35,11 +35,15 @@ final class RefreshUseCase
             throw new UnauthorizedException('Usuário não encontrado ou inativo.');
         }
 
+        if (!$this->jwt->matchesPassword($claims, $user->getPasswordHash())) {
+            throw new UnauthorizedException('Sessão encerrada: a senha foi alterada. Entre novamente.');
+        }
+
         $authenticated = new AuthenticatedUser($user->getId(), $user->getName(), $user->getEmail(), $user->getRole()->value);
 
         return AuthTokenPair::fromTokens(
-            accessToken: $this->jwt->issueAccessToken($authenticated),
-            refreshToken: $this->jwt->issueRefreshToken($authenticated),
+            accessToken: $this->jwt->issueAccessToken($authenticated, $user->getPasswordHash()),
+            refreshToken: $this->jwt->issueRefreshToken($authenticated, $user->getPasswordHash()),
         );
     }
 }

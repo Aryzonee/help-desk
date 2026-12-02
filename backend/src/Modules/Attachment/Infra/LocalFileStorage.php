@@ -15,15 +15,20 @@ use RuntimeException;
  */
 final class LocalFileStorage
 {
-    private const ALLOWED_MIME_TYPES = [
-        'image/png', 'image/jpeg', 'image/gif', 'image/webp',
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/vnd.ms-excel',
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        'text/plain', 'text/csv',
-        'application/zip',
+    /** Tipo real (detectado pelo conteúdo) => extensão gravada no disco. */
+    private const ALLOWED_TYPES = [
+        'image/png'        => 'png',
+        'image/jpeg'       => 'jpg',
+        'image/gif'        => 'gif',
+        'image/webp'       => 'webp',
+        'application/pdf'  => 'pdf',
+        'application/msword' => 'doc',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document' => 'docx',
+        'application/vnd.ms-excel' => 'xls',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' => 'xlsx',
+        'text/plain'       => 'txt',
+        'text/csv'         => 'csv',
+        'application/zip'  => 'zip',
     ];
 
     private const MAX_SIZE = 10485760; // 10 MB
@@ -47,13 +52,15 @@ final class LocalFileStorage
             throw new ValidationException(['file' => 'Falha no upload do arquivo.'], 'Falha no upload do arquivo.');
         }
 
-        $mimeType = (string) $file->getClientMediaType();
-        if (!in_array($mimeType, self::ALLOWED_MIME_TYPES, true)) {
+        // o Content-Type e o nome vêm do cliente e podem mentir: o tipo é lido do conteúdo
+        $tmpPath  = (string) $file->getStream()->getMetadata('uri');
+        $mimeType = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($tmpPath);
+        if (!isset(self::ALLOWED_TYPES[$mimeType])) {
             throw new ValidationException(['file' => 'Tipo de arquivo não permitido.'], 'Tipo de arquivo não permitido.');
         }
 
-        $extension   = strtolower(pathinfo((string) $file->getClientFilename(), PATHINFO_EXTENSION));
-        $storageName = bin2hex(random_bytes(16)) . ($extension !== '' ? '.' . $extension : '');
+        // extensão sai do tipo real, nunca do nome enviado (evita gravar .php/.html no disco)
+        $storageName = bin2hex(random_bytes(16)) . '.' . self::ALLOWED_TYPES[$mimeType];
         $targetPath  = $this->baseDir . DIRECTORY_SEPARATOR . $storageName;
 
         $file->moveTo($targetPath);

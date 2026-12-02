@@ -135,7 +135,8 @@ CREATE TABLE audit_logs (
     created_at  DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_audit_user (user_id),
-    KEY idx_audit_resource (resource, resource_id)
+    KEY idx_audit_resource (resource, resource_id),
+    KEY idx_audit_action_time (action, created_at)   -- limite de tentativas de login
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------------

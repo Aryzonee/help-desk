@@ -41,10 +41,10 @@ final class AuthMiddleware implements MiddlewareInterface
             throw new UnauthorizedException('Tipo de token inválido.');
         }
 
-        // o token vale até 1h: confere no banco a cada request para que desativação e
-        // troca de perfil tenham efeito imediato, não só no próximo login
+        // o token vale até 1h: confere no banco a cada request para que desativação, troca de
+        // perfil e troca de senha tenham efeito imediato, não só no próximo login
         $row = $this->db->fetchOne(
-            'SELECT name, email, role, is_active FROM users WHERE id = :id',
+            'SELECT name, email, role, is_active, password_hash FROM users WHERE id = :id',
             ['id' => (int) ($claims['sub'] ?? 0)],
             ['id'],
         );
@@ -53,7 +53,11 @@ final class AuthMiddleware implements MiddlewareInterface
             throw new UnauthorizedException('Usuário inativo ou inexistente.');
         }
 
-        $user = AuthenticatedUser::fromClaims(['sub' => $claims['sub']] + $row);
+        if (!$this->jwt->matchesPassword($claims, (string) $row['password_hash'])) {
+            throw new UnauthorizedException('Sessão encerrada: a senha foi alterada. Entre novamente.');
+        }
+
+        $user = AuthenticatedUser::fromClaims(['sub' => $claims['sub'], 'name' => $row['name'], 'email' => $row['email'], 'role' => $row['role']]);
 
         return $handler->handle($request->withAttribute(self::AUTH_USER_ATTRIBUTE, $user));
     }

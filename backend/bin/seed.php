@@ -17,6 +17,20 @@ require __DIR__ . '/../vendor/autoload.php';
 $config = require __DIR__ . '/../config/app.php';
 $db = new PdoDatabase($config['database']);
 
+// fora de dev as senhas padrão do README seriam credenciais conhecidas por qualquer um
+if ($config['app']['env'] !== 'dev') {
+    $publicPasswords = ['Admin@12345', 'Analista@12345', 'Cliente@12345'];
+    $given = array_slice($argv, 1, 6);
+    $passwords = [$given[1] ?? '', $given[3] ?? '', $given[5] ?? ''];
+    foreach ($passwords as $p) {
+        if (strlen($p) < 8 || in_array($p, $publicPasswords, true)) {
+            fwrite(STDERR, "Fora de dev informe: <admin-email> <admin-senha> <analista-email> <analista-senha> <cliente-email> <cliente-senha>\n"
+                . "(senhas com 8+ caracteres e diferentes das do README).\n");
+            exit(1);
+        }
+    }
+}
+
 $adminEmail = $argv[1] ?? 'admin@helpdesk.local';
 $adminPass  = $argv[2] ?? 'Admin@12345';
 
