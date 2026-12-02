@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { PageEvent } from '@angular/material/paginator';
 import { MaterialModule } from '../../../shared/material.module';
 import { ROLE_LABELS, Role, User } from '../../../shared/models/api.models';
 import { UserService } from '../user.service';
@@ -158,6 +159,14 @@ export class UserFormDialogComponent {
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
           </table>
           </div>
+          <mat-paginator
+            [length]="total()"
+            [pageSize]="perPage()"
+            [pageIndex]="pageIndex()"
+            [pageSizeOptions]="[10, 20, 50, 100]"
+            (page)="onPage($event)"
+            showFirstLastButtons
+          ></mat-paginator>
         </mat-card-content>
       </mat-card>
     </div>
@@ -176,18 +185,30 @@ export class UserListComponent {
 
   readonly columns = ['name', 'email', 'role', 'status', 'actions'];
   readonly users = signal<User[]>([]);
+  readonly total = signal(0);
+  readonly perPage = signal(20);
+  readonly pageIndex = signal(0);
 
   constructor() {
     this.load();
   }
 
-  private load(): void {
-    this.usersSvc.search(this.roleFilter(), 1, 100).subscribe((res) => this.users.set(res.data));
+  private load(page = this.pageIndex() + 1): void {
+    this.usersSvc.search(this.roleFilter(), page, this.perPage()).subscribe((res) => {
+      this.users.set(res.data);
+      this.total.set(res.meta.total);
+      this.pageIndex.set(res.meta.page - 1);
+    });
   }
 
   setRole(role: string): void {
     this.roleFilter.set(role);
-    this.load();
+    this.load(1);
+  }
+
+  onPage(event: PageEvent): void {
+    this.perPage.set(event.pageSize);
+    this.load(event.pageIndex + 1);
   }
 
   openCreate(): void {

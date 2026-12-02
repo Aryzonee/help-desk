@@ -1,9 +1,12 @@
-import { Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ErrorStateMatcher } from '@angular/material/core';
+import { debounceTime, distinctUntilChanged, filter, startWith, switchMap, tap } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { MaterialModule } from '../../../shared/material.module';
-import { Category, PRIORITY_LABELS, TicketPriority } from '../../../shared/models/api.models';
+import { Category, Customer, PRIORITY_LABELS, TicketPriority } from '../../../shared/models/api.models';
 import { CategoryService } from '../../categories/category.service';
 import { CustomerService } from '../../customers/customer.service';
 import { TicketService } from '../ticket.service';
@@ -39,16 +42,28 @@ import { TicketService } from '../ticket.service';
 
             <div class="form-grid">
               @if (canChooseCustomer()) {
+                <!-- busca no servidor: funciona com qualquer quantidade de clientes -->
                 <mat-form-field appearance="outline">
                   <mat-label>Cliente</mat-label>
-                  <mat-select formControlName="customer_id">
-                    <mat-option [value]="null">Selecione...</mat-option>
-                    @for (c of customers; track c.id) {
-                      <mat-option [value]="c.id">{{ c.name }}</mat-option>
+                  <input
+                    matInput
+                    [formControl]="customerSearch"
+                    [matAutocomplete]="customerAuto"
+                    placeholder="Digite nome, e-mail ou documento"
+                    [errorStateMatcher]="customerError"
+                    (blur)="form.controls.customer_id.markAsTouched()"
+                  />
+                  <mat-autocomplete #customerAuto [displayWith]="customerName" (optionSelected)="form.controls.customer_id.setValue($event.option.value.id)">
+                    @for (c of customerOptions; track c.id) {
+                      <mat-option [value]="c">{{ c.name }} · {{ c.document }}</mat-option>
+                    } @empty {
+                      @if (customerSearch.value) {
+                        <mat-option disabled>Nenhum cliente ativo encontrado.</mat-option>
+                      }
                     }
-                  </mat-select>
+                  </mat-autocomplete>
                   @if (form.controls.customer_id.hasError('required') && form.controls.customer_id.touched) {
-                    <mat-error>Cliente é obrigatório.</mat-error>
+                    <mat-error>Escolha um cliente da lista.</mat-error>
                   }
                 </mat-form-field>
               }
@@ -100,13 +115,22 @@ export class TicketFormComponent implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
 
   editing = false;
   id = 0;
   saving = false;
 
-  customers: { id: number; name: string }[] = [];
   categories: Category[] = [];
+
+  // texto digitado (string) ou cliente escolhido (Customer); o id vai para form.customer_id
+  readonly customerSearch = new FormControl<string | Customer>('', { nonNullable: true });
+  customerOptions: Customer[] = [];
+  readonly customerName = (c: Customer | string | null): string => (typeof c === 'string' ? c : (c?.name ?? ''));
+  // o erro é do customer_id (o texto sozinho não diz se um cliente foi escolhido)
+  readonly customerError: ErrorStateMatcher = {
+    isErrorState: () => this.form.controls.customer_id.invalid && this.form.controls.customer_id.touched,
+  };
 
   readonly PRIORITY_LABELS = PRIORITY_LABELS;
   readonly priorities = Object.keys(PRIORITY_LABELS) as TicketPriority[];
@@ -129,8 +153,23 @@ export class TicketFormComponent implements OnInit {
       this.id = Number(idParam);
       this.loadTicket(this.id);
     } else if (this.canChooseCustomer()) {
-      this.loadCustomers();
+      this.watchCustomerSearch();
     }
+  }
+
+  private watchCustomerSearch(): void {
+    this.customerSearch.valueChanges
+      .pipe(
+        startWith(''), // ao focar o campo vazio já aparecem sugestões
+        // digitar depois de escolher desfaz a escolha: o envio só passa com um cliente da lista
+        tap((value) => typeof value === 'string' && this.form.controls.customer_id.setValue(null)),
+        filter((value): value is string => typeof value === 'string'),
+        debounceTime(250),
+        distinctUntilChanged(),
+        switchMap((term) => this.customersSvc.search(term, 1, 20)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((res) => (this.customerOptions = res.data.filter((c) => c.is_active)));
   }
 
   /** Só categorias ativas; a categoria atual do chamado aparece mesmo se tiver sido desativada. */
@@ -160,15 +199,9 @@ export class TicketFormComponent implements OnInit {
         due_at: res.ticket.due_at ? new Date(res.ticket.due_at.replace(' ', 'T')) : null,
       });
       this.form.controls.customer_id.disable();
-      if (this.canChooseCustomer()) {
-        this.loadCustomers();
-      }
-    });
-  }
-
-  private loadCustomers(): void {
-    this.customersSvc.search('', 1, 100).subscribe((res) => {
-      this.customers = res.data;
+      // na edição o cliente não muda: só mostra o nome
+      this.customerSearch.setValue(res.ticket.customer_name ?? '');
+      this.customerSearch.disable();
     });
   }
 
