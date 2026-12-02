@@ -107,7 +107,7 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
               <tbody>
                 @for (t of d.recent; track t.id) {
                   <tr>
-                    <td><a [routerLink]="['/tickets', t.id]"><strong>{{ t.number }}</strong></a></td>
+                    <td><strong>{{ t.number }}</strong></td>
                     <td><a [routerLink]="['/tickets', t.id]">{{ t.subject }}</a></td>
                     <td>{{ t.customer_name }}</td>
                     <td>
