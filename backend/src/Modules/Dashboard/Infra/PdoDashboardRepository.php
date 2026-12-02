@@ -55,7 +55,7 @@ final class PdoDashboardRepository implements DashboardRepository
                 'SELECT t.id, t.number, t.subject, t.status, t.priority, t.created_at, c.name AS customer_name
                  FROM tickets t
                  INNER JOIN customers c ON c.id = t.customer_id
-                 ORDER BY t.created_at DESC
+                 ORDER BY t.created_at DESC, t.id DESC
                  LIMIT 8',
             ),
         ];

@@ -40,7 +40,7 @@ final class PdoAttachmentRepository implements AttachmentRepository
     public function findByTicketId(int $ticketId): array
     {
         $rows = $this->db->fetchAll(
-            'SELECT * FROM attachments WHERE ticket_id = :ticket_id ORDER BY created_at DESC',
+            'SELECT * FROM attachments WHERE ticket_id = :ticket_id ORDER BY created_at DESC, id DESC',
             ['ticket_id' => $ticketId],
             ['ticket_id'],
         );

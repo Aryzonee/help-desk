@@ -96,7 +96,7 @@ final class PdoCustomerRepository implements CustomerRepository
         $total = (int) $this->db->fetchValue("SELECT COUNT(*) FROM customers c {$whereSql}", $params);
 
         $rows = $this->db->fetchAll(
-            "SELECT * FROM customers c {$whereSql} ORDER BY c.created_at DESC LIMIT :limit OFFSET :offset",
+            "SELECT * FROM customers c {$whereSql} ORDER BY c.created_at DESC, c.id DESC LIMIT :limit OFFSET :offset",
             $params + ['limit' => $criteria->perPage, 'offset' => $criteria->offset()],
             ['limit', 'offset'],
         );

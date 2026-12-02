@@ -125,6 +125,7 @@ import { TicketService } from '../ticket.service';
           <mat-paginator
             [length]="total()"
             [pageSize]="perPage()"
+            [pageIndex]="pageIndex()"
             [pageSizeOptions]="[10, 20, 50]"
             (page)="onPage($event)"
             showFirstLastButtons
@@ -156,6 +157,8 @@ export class TicketListComponent implements OnInit {
   readonly tickets = signal<TicketListItem[]>([]);
   readonly total = signal(0);
   readonly perPage = signal(20);
+  // vem da resposta: filtrar/limpar volta para a página 1 e o paginador precisa acompanhar
+  readonly pageIndex = signal(0);
   readonly loading = signal(false);
 
   readonly STATUS_LABELS = STATUS_LABELS;
@@ -211,6 +214,7 @@ export class TicketListComponent implements OnInit {
           this.tickets.set(result.data);
           this.total.set(result.meta.total);
           this.perPage.set(result.meta.per_page);
+          this.pageIndex.set(result.meta.page - 1);
         },
         error: () => this.loading.set(false),
         complete: () => this.loading.set(false),

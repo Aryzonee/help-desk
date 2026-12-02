@@ -92,7 +92,7 @@ final class PdoUserRepository implements UserRepository
         $total = (int) $this->db->fetchValue("SELECT COUNT(*) FROM users u {$whereSql}", $params);
 
         $rows = $this->db->fetchAll(
-            "SELECT * FROM users u {$whereSql} ORDER BY u.created_at DESC LIMIT :limit OFFSET :offset",
+            "SELECT * FROM users u {$whereSql} ORDER BY u.created_at DESC, u.id DESC LIMIT :limit OFFSET :offset",
             $params + ['limit' => $criteria->perPage, 'offset' => $criteria->offset()],
             ['limit', 'offset'],
         );

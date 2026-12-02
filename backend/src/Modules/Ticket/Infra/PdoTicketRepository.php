@@ -148,7 +148,7 @@ final class PdoTicketRepository implements TicketRepository
              LEFT JOIN categories cat ON cat.id = t.category_id
              LEFT JOIN users u        ON u.id  = t.assigned_to
              {$whereSql}
-             ORDER BY t.created_at DESC
+             ORDER BY t.created_at DESC, t.id DESC
              LIMIT :limit OFFSET :offset",
             $params + ['limit' => $criteria->perPage, 'offset' => $criteria->offset()],
             ['limit', 'offset'],
