@@ -12,7 +12,7 @@ import { MaterialModule } from '../../../shared/material.module';
     <div class="login-page">
       <mat-card class="login-card">
         <mat-card-header>
-          <mat-icon class="login-icon">support_agent</mat-icon>
+          <mat-icon mat-card-avatar class="login-icon">support_agent</mat-icon>
           <mat-card-title>Help Desk</mat-card-title>
           <mat-card-subtitle>Acesse o sistema de chamados</mat-card-subtitle>
         </mat-card-header>
@@ -61,7 +61,7 @@ import { MaterialModule } from '../../../shared/material.module';
     .login-icon {
       font-size: 40px; width: 40px; height: 40px; color: #3f51b5;
     }
-    mat-card-header { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 12px; }
+    mat-card-header { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 12px; text-align: center; }
   `,
 })
 export class LoginComponent {
