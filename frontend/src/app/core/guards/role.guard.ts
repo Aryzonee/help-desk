@@ -12,7 +12,13 @@ export const roleGuard = (allowedRoles: string[]): CanActivateFn => {
     const router = inject(Router);
 
     const role = auth.currentRole();
-    const allowed = role !== null && allowedRoles.includes(role);
-    return allowed ? true : router.createUrlTree(['/']);
+    if (role !== null && allowedRoles.includes(role)) {
+      return true;
+    }
+    // não voltar para '/': '/' redireciona para /dashboard, que cliente não acessa -> laço infinito que trava a aba
+    if (role === null) {
+      return router.createUrlTree(['/login']);
+    }
+    return router.createUrlTree([role === 'customer' ? '/tickets' : '/dashboard']);
   };
 };
