@@ -82,11 +82,7 @@ final class PdoReportRepository implements ReportRepository
         $params = [];
 
         foreach (['date_from', 'date_to'] as $field) {
-            $value = (string) ($filters[$field] ?? '');
-            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
-            if ($value !== '' && ($date === false || $date->format('Y-m-d') !== $value)) {
-                throw new \App\ApplicationBase\Exceptions\ValidationException([$field => "O campo {$field} deve ser uma data no formato AAAA-MM-DD."]);
-            }
+            \App\ApplicationBase\Validator\Validator::parseQueryDate($filters[$field] ?? null, $field);
         }
 
         if (($filters['date_from'] ?? '') !== '') {

@@ -28,6 +28,10 @@ export class AuthService {
     return this.accessToken !== null;
   }
 
+  hasRefreshToken(): boolean {
+    return localStorage.getItem(REFRESH_KEY) !== null;
+  }
+
   login(email: string, password: string): Observable<LoginResponse> {
     return this.http
       .post<ApiResponse<LoginResponse>>(`${environment.apiUrl}/auth/login`, { email, password })

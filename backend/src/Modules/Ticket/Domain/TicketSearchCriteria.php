@@ -37,8 +37,8 @@ final class TicketSearchCriteria
             categoryId: isset($query['category_id']) && $query['category_id'] !== '' ? (int) $query['category_id'] : null,
             customerId: isset($query['customer_id']) && $query['customer_id'] !== '' ? (int) $query['customer_id'] : null,
             assignedTo: isset($query['assigned_to']) && $query['assigned_to'] !== '' ? (int) $query['assigned_to'] : null,
-            dateFrom: isset($query['date_from']) && $query['date_from'] !== '' ? new \DateTimeImmutable((string) $query['date_from']) : null,
-            dateTo: isset($query['date_to']) && $query['date_to'] !== '' ? new \DateTimeImmutable((string) $query['date_to']) : null,
+            dateFrom: \App\ApplicationBase\Validator\Validator::parseQueryDate($query['date_from'] ?? null, 'date_from'),
+            dateTo: \App\ApplicationBase\Validator\Validator::parseQueryDate($query['date_to'] ?? null, 'date_to'),
             page: max(1, (int) ($query['page'] ?? 1)),
             perPage: min(100, max(1, (int) ($query['per_page'] ?? 15))),
         );

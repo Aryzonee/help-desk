@@ -105,6 +105,22 @@ final class Validator
         return $this;
     }
 
+    /**
+     * Data de filtro vinda da URL (AAAA-MM-DD). Vazio => null; inválida (ex.: "abc", 2026-02-30) => 422.
+     */
+    public static function parseQueryDate(mixed $value, string $field): ?\DateTimeImmutable
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $date = is_string($value) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $value) : false;
+        if ($date === false || $date->format('Y-m-d') !== $value) {
+            throw new ValidationException([$field => "O campo {$field} deve ser uma data no formato AAAA-MM-DD."]);
+        }
+
+        return $date;
+    }
+
     public function cpfCnpj(string $field): self
     {
         $this->rules[$field][] = 'cpfCnpj';
