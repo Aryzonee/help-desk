@@ -1,88 +1,69 @@
 # Help Desk — Sistema de Chamados + Portal do Cliente
 
-Sistema corporativo completo de Help Desk com **API RESTful** (PHP 8.3 + Slim 4) e
-**frontend SPA** (Angular 20 + Angular Material), organizado como **Modular Monolith**:
-cada feature é um módulo vertical com `Application`, `Domain` e `Infra`.
+Sistema web para uma equipe de suporte atender os clientes por **chamados** (tickets).
+O cliente abre um chamado pelo portal descrevendo o problema; a equipe de suporte recebe,
+distribui entre os analistas, conversa com o cliente pelo próprio chamado, anexa arquivos e
+encerra quando está resolvido. Tudo fica registrado em histórico, e os gestores acompanham
+a operação por um dashboard e por relatórios exportáveis.
 
-## Arquitetura
+API REST em **PHP 8.3 (Slim 4) + MySQL 8** e frontend em **Angular 20 + Angular Material**,
+em português do Brasil e utilizável no celular.
 
-```
-backend/
-└── src/
-    ├── ApplicationBase/          # camada compartilhada de infraestrutura
-    │   ├── Auth/                 #   JWT (emissão/validação), AuthenticatedUser
-    │   ├── Database/             #   DatabaseInterface + PdoDatabase (PDO/MySQL)
-    │   ├── Exceptions/           #   hierarquia de exceções HTTP-aware
-    │   ├── Middleware/           #   Erro global, Auth, Permissão, CORS
-    │   ├── Response/             #   envelope JSON (ApiResponse, Page)
-    │   ├── Security/             #   PasswordHasher (password_hash, PASSWORD_DEFAULT/bcrypt)
-    │   └── Validator/            #   validação fluente por regras
-    └── Modules/
-        ├── Auth/                 # login, refresh, me
-        ├── User/                 # CRUD de usuários (admin)
-        ├── Customer/             # CRUD de clientes
-        ├── Ticket/               # create, update, search, close, assign, comment + histórico
-        ├── Category/             # CRUD hierárquico de categorias
-        ├── Dashboard/            # indicadores agregados
-        ├── Report/               # relatórios + exportação CSV
-        └── Attachment/           # upload/download de anexos
-```
+## O que o sistema faz
 
-Cada módulo segue **Vertical Slice**:
+### Fluxo de um chamado
 
-```
-Modules/<Feature>/
-├── Application/
-│   └── <CasoDeUso>/
-│       ├── <CasoDeUso>Controller.php    # HTTP, DTO, resposta
-│       ├── <CasoDeUso>RequestDto.php    # DTO de entrada
-│       ├── <CasoDeUso>UseCase.php       # orquestração do caso de uso (independe de HTTP)
-│       └── <CasoDeUso>Validator.php     # validação de entrada (quando necessário)
-├── Domain/
-│   ├── <Entidade>.php
-│   ├── <Entidade>Repository.php         # interface (porta)
-│   ├── Enums / Value Objects / policies
-└── Infra/
-    ├── Pdo<Entidade>Repository.php      # implementação (adaptador)
-    ├── <Serviço>Storage/Services        # upload, notificação, exportação
-└── Router.php                           # rotas exclusivas do módulo
-```
+1. **O cliente abre o chamado** no portal: assunto, descrição, categoria, prioridade e anexos.
+2. **A equipe recebe e atribui** o chamado a um analista.
+3. **Cliente e analista conversam por comentários.** O status muda sozinho:
+   resposta do analista → *Em andamento*; resposta do cliente → *Aguardando cliente*.
+4. **O chamado é fechado** pelo cliente ou pela equipe. Fechado, ele não aceita mais
+   alterações, comentários nem anexos, mas continua consultável com todo o histórico.
 
-### Princípios aplicados
+### Por perfil
 
-- **SOLID** — dependência na abstração (`UserRepository` interface), não na implementação.
-- **Clean Architecture** — `Domain` sem dependência de HTTP/banco; `Application` orquestra;
-  `Infra` adapta. As setas de dependência apontam para dentro.
-- **Repository Pattern** — persistência encapsulada atrás de interfaces (`DatabaseInterface`,
-  `UserRepository`, `TicketRepository`, ...).
-- **Dependency Injection** — contêiner **PHP-DI** (autowiring) injeta use cases nos controllers
-  e repositórios nos use cases.
-- **DTO Pattern** — entrada sempre via DTO imutável; saída normalizada pelo envelope `ApiResponse`.
-- **Vertical Slice** — cada caso de uso é uma fatia vertical independente.
+| Perfil | O que pode fazer |
+|---|---|
+| **Cliente** | Abrir chamados, acompanhar, comentar, anexar arquivos e fechar — **somente os próprios** chamados. |
+| **Analista** | Ver todos os chamados, atribuir, comentar, editar, fechar; cadastrar e desativar clientes; dashboard e relatórios. |
+| **Administrador** | Tudo do analista, mais: usuários (criar, editar, desativar, reativar) e categorias. |
 
-## Funcionalidades
+### Funcionalidades
 
-- Autenticação JWT (`access` + `refresh`) com `firebase/php-jwt`.
-- Controle de permissões por perfil: **Administrador**, **Analista**, **Cliente**.
-- Portal do cliente: chamados restritos ao próprio cliente.
-- Máquina de estados do chamado com transições validadas no Domain
-  (comentário de cliente → `waiting_customer`; resposta de analista → `in_progress`).
-- Histórico completo de alterações do chamado.
-- Upload de anexos (10 MB, whitelist de MIME) com download autenticado.
-- Dashboard com indicadores (abertos, por status/prioridade/categoria, por analista, recentes).
-- Filtros avançados + paginação em todas as listagens.
-- Logs de auditoria (`audit_logs`) e de aplicação (`var/logs/app.log`).
-- Tratamento global de exceções com envelope JSON consistente.
-- Documentação OpenAPI em `docs/openapi.yaml`.
+- **Chamados:** número sequencial (HD-000001), prioridade, categoria, prazo, analista responsável,
+  histórico completo de cada alteração; busca por texto e filtros por status, prioridade e cliente;
+  paginação.
+- **Anexos:** até 10 MB (imagens, PDF, Office, texto, CSV, ZIP); o tipo é conferido pelo conteúdo
+  real do arquivo; download só para quem tem acesso ao chamado.
+- **Clientes:** cadastro com validação de CPF/CNPJ (dígitos verificadores) e, opcionalmente, um
+  login no portal; desativar e reativar sem perder o histórico.
+- **Categorias:** categorias e subcategorias (ex.: Telefonia › Ramais); categoria desativada deixa de
+  aparecer em chamados novos, mas os antigos continuam com ela.
+- **Usuários:** perfis admin, analista e cliente; desativar/reativar com efeito imediato.
+- **Dashboard:** chamados abertos, em andamento, abertos e resolvidos hoje, distribuição por status,
+  carga por analista e chamados recentes.
+- **Relatórios:** por status, prioridade (com tempo médio de atendimento), categoria e analista,
+  com filtro de período e exportação **CSV pronta para o Excel** (acentos e vírgula decimal).
+- **Auditoria:** logins, falhas de login e ações administrativas ficam registrados (`audit_logs`).
+- **Segurança:** veja [Segurança](#segurança) — e há uma suíte de testes que repete os ataques
+  conhecidos contra a API.
 
-## Pré-requisitos
+## Tecnologias
 
-- PHP ≥ 8.3 (extensões: `pdo_mysql`, `json`, `mbstring`)
+- **Backend:** PHP 8.3, Slim 4, PHP-DI, PDO/MySQL 8, JWT (`firebase/php-jwt`), Monolog
+- **Frontend:** Angular 20 (standalone components, signals), Angular Material, RxJS
+- **Documentação da API:** OpenAPI em [`docs/openapi.yaml`](docs/openapi.yaml)
+
+## Como rodar localmente
+
+### Pré-requisitos
+
+- PHP ≥ 8.3 (extensões: `pdo_mysql`, `json`, `mbstring`, `fileinfo`)
 - Composer
 - MySQL 8
-- Node.js ≥ 20 (para o frontend Angular)
+- Node.js ≥ 20
 
-## Backend — instalação
+### Backend
 
 ```bash
 cd backend
@@ -114,9 +95,19 @@ Usuários criados pelo seed **em dev** (nunca use estas senhas em produção):
 | Analista  | analista@helpdesk.local     | Analista@12345 |
 | Cliente   | cliente@helpdesk.local      | Cliente@12345  |
 
-> Configurações (banco, JWT, CORS, uploads) ficam em `backend/config/app.php` e podem ser
-> sobrescritas por variáveis de ambiente (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`,
-> `JWT_SECRET`, `CORS_ORIGIN`, ...).
+> Configurações (banco, JWT, CORS, uploads, fuso horário) ficam em `backend/config/app.php` e são
+> sobrescritas por variáveis de ambiente (`APP_ENV`, `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS`,
+> `JWT_SECRET`, `CORS_ORIGIN`, `APP_TIMEZONE`, ...).
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm start        # ng serve  -> http://localhost:4200
+```
+
+O proxy de desenvolvimento envia `/api` para `http://localhost:8080` (`frontend/proxy.conf.json`).
 
 ### Testes de segurança
 
@@ -129,38 +120,91 @@ cd backend
 APP_ENV=dev php tests/security.php     # API rodando em http://127.0.0.1:8080
 ```
 
-## Frontend — instalação
+## Arquitetura
 
-```bash
-cd frontend
-npm install
-npm start        # ng serve  -> http://localhost:4200
+O backend é um **Modular Monolith**: cada funcionalidade é um módulo vertical com
+`Application`, `Domain` e `Infra`.
+
+```
+backend/
+└── src/
+    ├── ApplicationBase/          # camada compartilhada de infraestrutura
+    │   ├── Audit/                #   AuditLogger (audit_logs)
+    │   ├── Auth/                 #   JWT (emissão/validação), AuthenticatedUser
+    │   ├── Database/             #   DatabaseInterface + PdoDatabase (PDO/MySQL)
+    │   ├── Exceptions/           #   hierarquia de exceções HTTP-aware
+    │   ├── Middleware/           #   Erro global, Auth, Permissão, CORS
+    │   ├── Response/             #   envelope JSON (ApiResponse, Page)
+    │   ├── Security/             #   PasswordHasher (password_hash, PASSWORD_DEFAULT/bcrypt)
+    │   └── Validator/            #   validação por regras (inclui CPF/CNPJ e datas)
+    └── Modules/
+        ├── Auth/                 # login, refresh, me
+        ├── User/                 # usuários (admin)
+        ├── Customer/             # clientes
+        ├── Ticket/               # chamados: criar, editar, buscar, fechar, atribuir, comentar + histórico
+        ├── Category/             # categorias e subcategorias
+        ├── Dashboard/            # indicadores
+        ├── Report/               # relatórios + exportação CSV
+        └── Attachment/           # upload/download de anexos
 ```
 
-O proxy dev envia `/api` para `http://localhost:8080` (`frontend/proxy.conf.json`).
+Cada caso de uso é uma fatia vertical:
 
-## Rotas principais
+```
+Modules/<Feature>/
+├── Application/
+│   └── <CasoDeUso>/
+│       ├── <CasoDeUso>Controller.php    # HTTP, DTO, resposta
+│       ├── <CasoDeUso>RequestDto.php    # DTO de entrada
+│       ├── <CasoDeUso>UseCase.php       # orquestração do caso de uso (independe de HTTP)
+│       └── <CasoDeUso>Validator.php     # validação de entrada (quando necessário)
+├── Domain/
+│   ├── <Entidade>.php
+│   ├── <Entidade>Repository.php         # interface (porta)
+│   └── Enums / Value Objects / policies
+├── Infra/
+│   └── Pdo<Entidade>Repository.php      # implementação (adaptador)
+└── Router.php                           # rotas exclusivas do módulo
+```
 
-| Método | Rota                        | Perfil            | Descrição                        |
-|--------|-----------------------------|-------------------|----------------------------------|
-| POST   | `/api/auth/login`           | público           | Login (JWT)                      |
-| POST   | `/api/auth/refresh`         | público           | Renovar tokens                   |
-| GET    | `/api/auth/me`              | autenticado       | Perfil do usuário logado         |
-| GET/POST | `/api/users`              | admin             | Listar/criar usuários            |
-| PUT/DELETE | `/api/users/{id}`        | admin             | Atualizar/desativar usuário      |
-| GET/POST | `/api/customers`          | admin/analista    | Listar/criar clientes            |
-| GET/POST | `/api/tickets`            | todos             | Listar (com filtros)/abrir       |
-| GET/PUT | `/api/tickets/{id}`        | todos             | Detalhe(+histórico)/editar       |
-| POST   | `/api/tickets/{id}/close`  | todos(prop autor) | Fechar chamado                   |
-| POST   | `/api/tickets/{id}/assign` | admin/analista    | Atribuir a analista              |
-| POST   | `/api/tickets/{id}/comments` | todos           | Comentar + transição automática  |
-| POST   | `/api/attachments`         | todos             | Upload (multipart)               |
-| GET    | `/api/attachments/{id}/download` | todos       | Download autenticado             |
-| GET    | `/api/dashboard/indicators`| admin/analista    | Indicadores                      |
-| GET    | `/api/reports`             | admin/analista    | Relatórios (JSON)                |
-| GET    | `/api/reports/export.csv`  | admin/analista    | Exportação CSV                   |
+Princípios: dependência em interfaces (`UserRepository`, `TicketRepository`...), `Domain` sem
+dependência de HTTP ou banco, injeção de dependência com PHP-DI (autowiring), entrada sempre por
+DTO e saída padronizada pelo envelope `ApiResponse`.
 
-## Exemplos de chamadas
+## Rotas da API
+
+| Método | Rota | Perfil | Descrição |
+|---|---|---|---|
+| POST | `/api/auth/login` | público | Login (JWT) |
+| POST | `/api/auth/refresh` | público | Renovar tokens |
+| GET | `/api/auth/me` | autenticado | Usuário logado |
+| GET | `/api/users` | admin (analista: só analistas ativos) | Listar usuários |
+| POST | `/api/users` | admin | Criar usuário |
+| GET/PUT/DELETE | `/api/users/{id}` | admin | Detalhe / atualizar / desativar |
+| POST | `/api/users/{id}/activate` | admin | Reativar usuário |
+| GET/POST | `/api/customers` | admin, analista | Listar / criar clientes |
+| GET/PUT/DELETE | `/api/customers/{id}` | admin, analista | Detalhe / atualizar / desativar |
+| POST | `/api/customers/{id}/activate` | admin, analista | Reativar cliente |
+| GET | `/api/categories` | todos | Listar categorias |
+| POST | `/api/categories` | admin | Criar categoria |
+| GET/PUT/DELETE | `/api/categories/{id}` | leitura: todos; escrita: admin | Detalhe / atualizar / desativar |
+| POST | `/api/categories/{id}/activate` | admin | Reativar categoria |
+| GET/POST | `/api/tickets` | todos | Listar (com filtros) / abrir chamado |
+| GET | `/api/tickets/{id}` | todos (cliente: só os próprios) | Detalhe + histórico |
+| PUT | `/api/tickets/{id}` | admin, analista | Editar chamado |
+| POST | `/api/tickets/{id}/close` | todos (cliente: só os próprios) | Fechar chamado |
+| POST | `/api/tickets/{id}/assign` | admin, analista | Atribuir a analista |
+| POST | `/api/tickets/{id}/comments` | todos (cliente: só os próprios) | Comentar |
+| GET | `/api/tickets/{id}/attachments` | todos (cliente: só os próprios) | Listar anexos |
+| POST | `/api/attachments` | todos (cliente: só os próprios) | Upload (multipart) |
+| GET | `/api/attachments/{id}/download` | todos (cliente: só os próprios) | Download |
+| GET | `/api/dashboard/indicators` | admin, analista | Indicadores |
+| GET | `/api/reports` | admin, analista | Relatório (JSON) |
+| GET | `/api/reports/export.csv` | admin, analista | Exportação CSV |
+
+Detalhes de parâmetros e respostas em [`docs/openapi.yaml`](docs/openapi.yaml).
+
+### Exemplos
 
 ```bash
 # Login
@@ -172,7 +216,7 @@ curl -X POST http://localhost:8080/api/auth/login \
 curl "http://localhost:8080/api/tickets?status=open&priority=high&page=1&per_page=10" \
   -H "Authorization: Bearer <access_token>"
 
-# Abrir chamado (customer_id ignorado para clientes — usa o vínculo do usuário)
+# Abrir chamado (para clientes, customer_id é ignorado — usa o vínculo do usuário)
 curl -X POST http://localhost:8080/api/tickets \
   -H "Authorization: Bearer <access_token>" \
   -H "Content-Type: application/json" \
@@ -185,13 +229,16 @@ curl -X POST http://localhost:8080/api/attachments \
   -F "file=@evidencia.png"
 ```
 
-## Notas de segurança em produção
+## Segurança
 
 - `JWT_SECRET` é obrigatório fora de dev (mínimo 32 caracteres; a API não sobe sem ele).
   Gere com: `php -r "echo bin2hex(random_bytes(32));"`
 - Fora de dev o debug fica desligado: erros internos não expõem mensagens.
 - Login: após 5 falhas para o mesmo e-mail (ou 20 do mesmo IP) em 15 min, responde 429.
-- Trocar a senha de um usuário encerra todas as sessões dele.
-- Sirva a API atrás de HTTPS (o middleware CORS já é configurável por origem).
-- O `LocalFileStorage` é uma porta simples; para produção, implemente storage S3
-  (S3-compatible) mantendo a mesma assinatura.
+- Desativar um usuário ou trocar a senha dele encerra as sessões abertas na hora.
+- O cliente só acessa os próprios chamados e anexos; a regra é aplicada no backend.
+- Anexos ficam fora da pasta pública, com o tipo conferido pelo conteúdo do arquivo.
+- Em produção, sirva a API atrás de HTTPS. Atrás de proxy ou balanceador, configure a leitura do IP
+  real antes de confiar no limite de tentativas por IP.
+- O `LocalFileStorage` grava em disco local; para produção com vários servidores, implemente um
+  storage S3 (ou compatível) mantendo a mesma interface.
