@@ -75,3 +75,7 @@ mat-toolbar-row {
 .spacer {
   flex: 1 1 auto;
 }
+/* tabelas largas rolam sozinhas no celular, sem empurrar a página para o lado */
+.table-scroll {
+  overflow-x: auto;
+}

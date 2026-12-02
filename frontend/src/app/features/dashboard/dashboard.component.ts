@@ -137,7 +137,6 @@ import { ApiResponse, Indicators, STATUS_LABELS, TicketStatus } from '../../shar
     .bar-row span:first-child { width: 130px; font-size: 13px; }
     .bar-row mat-progress-bar { flex: 1; }
     .bar-value { width: 40px; text-align: right; font-size: 13px; font-weight: 600; }
-    .table-scroll { overflow-x: auto; }
     .recent-table { width: 100%; border-collapse: collapse; font-size: 14px; }
     .recent-table th, .recent-table td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eee; }
     @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }

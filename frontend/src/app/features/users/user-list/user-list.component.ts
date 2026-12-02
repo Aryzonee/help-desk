@@ -45,6 +45,7 @@ import { UserService } from '../user.service';
   `,
   styles: `
     .dialog-form { display: flex; flex-direction: column; gap: 4px; min-width: 400px; }
+    @media (max-width: 600px) { .dialog-form { min-width: 0; } }
   `,
 })
 export class UserFormDialogComponent {
@@ -117,6 +118,7 @@ export class UserFormDialogComponent {
             </mat-select>
           </mat-form-field>
 
+          <div class="table-scroll">
           <table mat-table [dataSource]="users()" class="full-width" style="margin-top: 12px">
             <ng-container matColumnDef="name">
               <th mat-header-cell *matHeaderCellDef>Nome</th>
@@ -155,6 +157,7 @@ export class UserFormDialogComponent {
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
           </table>
+          </div>
         </mat-card-content>
       </mat-card>
     </div>

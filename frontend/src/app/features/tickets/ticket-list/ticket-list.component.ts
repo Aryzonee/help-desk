@@ -71,6 +71,7 @@ import { TicketService } from '../ticket.service';
 
       <mat-card style="margin-top: 16px">
         <mat-card-content>
+          <div class="table-scroll">
           <table mat-table [dataSource]="tickets()" class="full-width">
             <ng-container matColumnDef="number">
               <th mat-header-cell *matHeaderCellDef>Número</th>
@@ -119,6 +120,7 @@ import { TicketService } from '../ticket.service';
               </td>
             </tr>
           </table>
+          </div>
 
           <mat-paginator
             [length]="total()"
@@ -138,6 +140,7 @@ import { TicketService } from '../ticket.service';
     .full-width { width: 100%; }
     td a { text-decoration: none; color: #3f51b5; font-weight: 500; }
     @media (max-width: 1100px) { .filter-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .filter-grid { grid-template-columns: 1fr; } }
   `,
 })
 export class TicketListComponent implements OnInit {
@@ -145,7 +148,10 @@ export class TicketListComponent implements OnInit {
   private readonly ticketsSvc = inject(TicketService);
   readonly auth = inject(AuthService);
 
-  readonly columns = ['number', 'subject', 'customer', 'status', 'priority', 'assigned', 'created'];
+  // cliente só vê os próprios chamados: a coluna "Cliente" seria sempre ele mesmo
+  readonly columns = ['number', 'subject', 'customer', 'status', 'priority', 'assigned', 'created'].filter(
+    (c) => c !== 'customer' || this.auth.currentRole() !== 'customer',
+  );
 
   readonly tickets = signal<TicketListItem[]>([]);
   readonly total = signal(0);

@@ -50,6 +50,7 @@ import { CustomerService } from '../customer.service';
   `,
   styles: `
     .dialog-form { display: flex; flex-direction: column; gap: 4px; min-width: 420px; }
+    @media (max-width: 600px) { .dialog-form { min-width: 0; } }
   `,
 })
 export class CustomerFormDialogComponent {
@@ -127,6 +128,7 @@ export class CustomerFormDialogComponent {
             <input matInput (input)="onSearch($event)" placeholder="Nome, e-mail ou documento" />
           </mat-form-field>
 
+          <div class="table-scroll">
           <table mat-table [dataSource]="customers()" class="full-width">
             <ng-container matColumnDef="name">
               <th mat-header-cell *matHeaderCellDef>Nome</th>
@@ -167,6 +169,7 @@ export class CustomerFormDialogComponent {
             <tr mat-header-row *matHeaderRowDef="columns"></tr>
             <tr mat-row *matRowDef="let row; columns: columns"></tr>
           </table>
+          </div>
         </mat-card-content>
       </mat-card>
     </div>
