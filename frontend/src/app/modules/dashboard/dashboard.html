@@ -1,0 +1,107 @@
+<div class="container">
+  <div class="page-header">
+    <h1>Dashboard</h1>
+  </div>
+
+  @if (loading()) {
+    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+  }
+
+  @if (data(); as d) {
+    <div class="cards">
+      <mat-card class="stat-card">
+        <mat-icon color="primary">inbox</mat-icon>
+        <div>
+          <div class="stat-value">{{ d.totals['open'] ?? 0 }}</div>
+          <div class="stat-label">Chamados abertos</div>
+        </div>
+      </mat-card>
+      <mat-card class="stat-card">
+        <mat-icon color="accent">pending_actions</mat-icon>
+        <div>
+          <div class="stat-value">{{ d.totals['in_progress'] ?? 0 }}</div>
+          <div class="stat-label">Em andamento</div>
+        </div>
+      </mat-card>
+      <mat-card class="stat-card">
+        <mat-icon color="warn">schedule</mat-icon>
+        <div>
+          <div class="stat-value">{{ d.totals['created_today'] ?? 0 }}</div>
+          <div class="stat-label">Abertos hoje</div>
+        </div>
+      </mat-card>
+      <mat-card class="stat-card">
+        <mat-icon>check_circle</mat-icon>
+        <div>
+          <div class="stat-value">{{ d.totals['resolved_today'] ?? 0 }}</div>
+          <div class="stat-label">Resolvidos hoje</div>
+        </div>
+      </mat-card>
+    </div>
+
+    <div class="grid-2">
+      <mat-card>
+        <mat-card-title>Chamados por status</mat-card-title>
+        <mat-card-content>
+          @for (item of d.by_status; track item.status) {
+            <div class="bar-row">
+              <span>{{ statusLabel(item.status) }}</span>
+              <mat-progress-bar
+                mode="determinate"
+                [value]="percent(item.total, total(d.by_status))"
+              ></mat-progress-bar>
+              <span class="bar-value">{{ item.total }}</span>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card>
+        <mat-card-title>Carga por analista</mat-card-title>
+        <mat-card-content>
+          @for (item of d.per_analyst; track item.id) {
+            <div class="bar-row">
+              <span>{{ item.name }}</span>
+              <mat-progress-bar
+                mode="determinate"
+                color="accent"
+                [value]="percent(item.total, total(d.per_analyst))"
+              ></mat-progress-bar>
+              <span class="bar-value">{{ item.total }}</span>
+            </div>
+          }
+        </mat-card-content>
+      </mat-card>
+    </div>
+
+    <mat-card style="margin-top: 16px">
+      <mat-card-title>Chamados recentes</mat-card-title>
+      <mat-card-content>
+        <div class="table-scroll">
+        <table class="recent-table">
+          <thead>
+            <tr>
+              <th>Número</th><th>Assunto</th><th>Cliente</th><th>Status</th><th>Aberto em</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (t of d.recent; track t.id) {
+              <tr>
+                <td><strong>{{ t.number }}</strong></td>
+                <td><a [routerLink]="['/tickets', t.id]">{{ t.subject }}</a></td>
+                <td>{{ t.customer_name }}</td>
+                <td>
+                  <span class="status-chip status-{{ t.status }}">{{ statusLabel(t.status) }}</span>
+                </td>
+                <td>{{ t.created_at | date: 'dd/MM/yyyy HH:mm' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5">Nenhum chamado recente.</td></tr>
+            }
+          </tbody>
+        </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  }
+</div>

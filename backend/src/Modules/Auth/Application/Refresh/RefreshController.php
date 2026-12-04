@@ -4,30 +4,44 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Application\Refresh;
 
-use App\ApplicationBase\Response\ApiResponse;
-use Psr\Http\Message\ResponseInterface as Response;
-use Psr\Http\Message\ServerRequestInterface as Request;
+use App\ApplicationBase\Abstracts\ControllerAbstract;
+use App\ApplicationBase\Auth\AuthenticatedUser;
+use App\ApplicationBase\Auth\JwtService;
+use App\ApplicationBase\Exceptions\UnauthorizedException;
+use App\Modules\Auth\Domain\AuthTokenPair;
+use App\Modules\User\Domain\User;
+use Psr\Http\Message\ResponseInterface;
 
-final class RefreshController
+class RefreshController extends ControllerAbstract
 {
-    public function __construct(
-        private readonly RefreshUseCase $useCase,
-        private readonly RefreshValidator $validator,
-    ) {
+    public function __construct(private readonly JwtService $jwt)
+    {
     }
 
-    public function __invoke(Request $request, Response $response): Response
+    public function run(RefreshDTO $dto): ResponseInterface
     {
-        /** @var array<string, mixed> $data */
-        $data = (array) $request->getParsedBody();
+        $claims = $this->jwt->decode($dto->refreshToken);
 
-        $validator = $this->validator->validate($data);
-        if ($validator->fails()) {
-            throw $validator->exception();
+        if (($claims['type'] ?? '') !== 'refresh') {
+            throw new UnauthorizedException('Tipo de token inválido.');
         }
 
-        $pair = $this->useCase->execute(RefreshRequestDto::fromArray($data));
+        $user = User::getById((int) $claims['sub']);
+        if ($user === null || !$user->isActive()) {
+            throw new UnauthorizedException('Usuário não encontrado ou inativo.');
+        }
 
-        return ApiResponse::ok($response, $pair->toArray());
+        if (!$this->jwt->matchesPassword($claims, $user->getPasswordHash())) {
+            throw new UnauthorizedException('Sessão encerrada: a senha foi alterada. Entre novamente.');
+        }
+
+        $authenticated = new AuthenticatedUser($user->getId(), $user->getName(), $user->getEmail(), $user->getRole()->value);
+
+        $pair = AuthTokenPair::fromTokens(
+            accessToken: $this->jwt->issueAccessToken($authenticated, $user->getPasswordHash()),
+            refreshToken: $this->jwt->issueRefreshToken($authenticated, $user->getPasswordHash()),
+        );
+
+        return $this->replyRequest($pair->toArray());
     }
 }

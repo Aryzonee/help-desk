@@ -4,18 +4,14 @@ declare(strict_types=1);
 
 namespace App\Modules\Dashboard\Application\Indicators;
 
-use App\ApplicationBase\Response\ApiResponse;
-use Psr\Http\Message\ResponseInterface as Response;
-use Psr\Http\Message\ServerRequestInterface as Request;
+use App\ApplicationBase\Abstracts\ControllerAbstract;
+use App\Modules\Dashboard\Domain\Dashboard;
+use Psr\Http\Message\ResponseInterface;
 
-final class IndicatorsController
+class IndicatorsController extends ControllerAbstract
 {
-    public function __construct(private readonly IndicatorsUseCase $useCase)
+    public function run(): ResponseInterface
     {
-    }
-
-    public function __invoke(Request $request, Response $response): Response
-    {
-        return ApiResponse::ok($response, $this->useCase->execute());
+        return $this->replyRequest(Dashboard::getIndicators());
     }
 }

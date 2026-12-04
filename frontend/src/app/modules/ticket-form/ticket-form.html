@@ -1,0 +1,88 @@
+<div class="container">
+  <div class="page-header">
+    <h1>{{ editing ? 'Editar chamado #' + id : 'Novo chamado' }}</h1>
+  </div>
+
+  <mat-card>
+    <mat-card-content>
+      <form [formGroup]="form" (ngSubmit)="submit()">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Assunto</mat-label>
+          <input matInput formControlName="subject" maxlength="200" />
+          @if (form.controls.subject.hasError('required') && form.controls.subject.touched) {
+            <mat-error>Assunto é obrigatório.</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Descrição</mat-label>
+          <textarea matInput formControlName="description" rows="6" maxlength="5000"></textarea>
+          @if (form.controls.description.hasError('required') && form.controls.description.touched) {
+            <mat-error>Descrição é obrigatória.</mat-error>
+          }
+        </mat-form-field>
+
+        <div class="form-grid">
+          @if (canChooseCustomer()) {
+            <mat-form-field appearance="outline">
+              <mat-label>Cliente</mat-label>
+              <input
+                matInput
+                [formControl]="customerSearch"
+                [matAutocomplete]="customerAuto"
+                placeholder="Digite nome, e-mail ou documento"
+                [errorStateMatcher]="customerError"
+                (blur)="form.controls.customer_id.markAsTouched()"
+              />
+              <mat-autocomplete #customerAuto [displayWith]="customerName" (optionSelected)="form.controls.customer_id.setValue($event.option.value.id)">
+                @for (c of customerOptions; track c.id) {
+                  <mat-option [value]="c">{{ c.name }} · {{ c.document }}</mat-option>
+                } @empty {
+                  @if (customerSearch.value) {
+                    <mat-option disabled>Nenhum cliente ativo encontrado.</mat-option>
+                  }
+                }
+              </mat-autocomplete>
+              @if (form.controls.customer_id.hasError('required') && form.controls.customer_id.touched) {
+                <mat-error>Escolha um cliente da lista.</mat-error>
+              }
+            </mat-form-field>
+          }
+
+          <mat-form-field appearance="outline">
+            <mat-label>Categoria</mat-label>
+            <mat-select formControlName="category_id">
+              <mat-option [value]="null">Sem categoria</mat-option>
+              @for (cat of availableCategories(); track cat.id) {
+                <mat-option [value]="cat.id">{{ categoryLabel(cat) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Prioridade</mat-label>
+            <mat-select formControlName="priority" required>
+              @for (p of priorities; track p) {
+                <mat-option [value]="p">{{ PRIORITY_LABELS[p] }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
+            <mat-label>Prazo (opcional)</mat-label>
+            <input matInput [matDatepicker]="dp" formControlName="due_at" />
+            <mat-datepicker-toggle matSuffix [for]="dp"></mat-datepicker-toggle>
+            <mat-datepicker #dp></mat-datepicker>
+          </mat-form-field>
+        </div>
+
+        <div class="card-actions">
+          <button mat-stroked-button type="button" routerLink="/tickets">Cancelar</button>
+          <button mat-raised-button color="primary" type="submit" [disabled]="form.invalid || saving">
+            {{ saving ? 'Salvando...' : 'Salvar chamado' }}
+          </button>
+        </div>
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Ticket\Domain;
 
-/**
- * Estados de um chamado, com a máquina de transição válida.
- * A regra de negócio mora no enum: um estado só muda se a transição for permitida.
- */
 enum TicketStatus: string
 {
     case OPEN = 'open';
@@ -18,7 +14,6 @@ enum TicketStatus: string
 
     public function canTransitionTo(self $target): bool
     {
-        /** @var list<self> $allowed */
         $allowed = match ($this) {
             self::OPEN            => [self::IN_PROGRESS, self::WAITING_CUSTOMER, self::RESOLVED, self::CLOSED],
             self::IN_PROGRESS     => [self::OPEN, self::WAITING_CUSTOMER, self::RESOLVED, self::CLOSED],
@@ -41,7 +36,6 @@ enum TicketStatus: string
         };
     }
 
-    /** @return list<string> */
     public static function values(): array
     {
         return array_map(static fn (self $status): string => $status->value, self::cases());

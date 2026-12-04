@@ -2,16 +2,10 @@
 
 declare(strict_types=1);
 
-/**
- * Configurações da aplicação.
- * Em produção, sobrescreva via variáveis de ambiente (getenv).
- */
-
 $root = dirname(__DIR__);
 
 date_default_timezone_set(getenv('APP_TIMEZONE') ?: 'America/Sao_Paulo');
 
-// Falha fechado: sem APP_ENV=dev explícito, é produção (debug desligado e segredo JWT obrigatório).
 $env = getenv('APP_ENV') ?: 'production';
 $isDev = $env === 'dev';
 
@@ -40,13 +34,13 @@ return [
         'secret'      => $jwtSecret,
         'issuer'      => getenv('JWT_ISSUER') ?: 'help-desk-api',
         'audience'    => getenv('JWT_AUDIENCE') ?: 'help-desk-portal',
-        'access_ttl'  => (int) (getenv('JWT_ACCESS_TTL') ?: 3600),      // 1 hora
-        'refresh_ttl' => (int) (getenv('JWT_REFRESH_TTL') ?: 604800),   // 7 dias
+        'access_ttl'  => (int) (getenv('JWT_ACCESS_TTL') ?: 3600),
+        'refresh_ttl' => (int) (getenv('JWT_REFRESH_TTL') ?: 604800),
     ],
 
     'storage' => [
         'upload_dir' => getenv('UPLOAD_DIR') ?: $root . '/storage/uploads',
-        'max_size'   => (int) (getenv('UPLOAD_MAX_SIZE') ?: 10485760), // 10 MB
+        'max_size'   => (int) (getenv('UPLOAD_MAX_SIZE') ?: 10485760),
     ],
 
     'cors' => [

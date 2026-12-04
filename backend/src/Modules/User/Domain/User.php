@@ -6,11 +6,10 @@ namespace App\Modules\User\Domain;
 
 use App\ApplicationBase\Exceptions\DomainException;
 
-/**
- * Entidade de domínio: Usuário do sistema.
- */
 final class User
 {
+    use Actions;
+
     private function __construct(
         private readonly int $id,
         private string $name,
@@ -22,7 +21,6 @@ final class User
     ) {
     }
 
-    /** Cria um novo usuário (persistência por vir). */
     public static function create(string $name, string $email, string $passwordHash, UserRole $role): self
     {
         if ($name === '' || $email === '') {
@@ -32,7 +30,6 @@ final class User
         return new self(0, $name, $email, $passwordHash, $role, true, new \DateTimeImmutable());
     }
 
-    /** @param array<string, mixed> $state */
     public static function fromState(array $state): self
     {
         return new self(
@@ -104,7 +101,6 @@ final class User
         return $this->createdAt;
     }
 
-    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

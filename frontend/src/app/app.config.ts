@@ -7,10 +7,9 @@ import { MAT_DATE_LOCALE } from '@angular/material/core';
 import { MatPaginatorIntl } from '@angular/material/paginator';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
-import { authInterceptor } from './core/interceptors/auth.interceptor';
-import { errorInterceptor } from './core/interceptors/error.interceptor';
+import { authInterceptor } from './services/auth/auth-interceptor';
+import { errorInterceptor } from './services/error-handler/error-interceptor';
 
-// vírgula decimal e formatos brasileiros nos pipes number/date
 registerLocaleData(localePt);
 
 function paginatorPtBr(): MatPaginatorIntl {

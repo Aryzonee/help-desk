@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\ApplicationBase\Database\Database;
 use App\ApplicationBase\Middleware\CorsMiddleware;
 use App\ApplicationBase\Middleware\ErrorHandlerMiddleware;
+use App\ApplicationBase\Routing\ControllerInvoker;
 use App\Config\Routes;
 use DI\Bridge\Slim\Bridge;
 use DI\ContainerBuilder;
@@ -22,10 +24,10 @@ $container = $containerBuilder->build();
 
 $app = Bridge::create($container);
 
-/*
- * Ordem dos middleware no Slim é LIFO (o ÚLTIMO adicionado é o mais externo).
- * Execução: ErrorHandler -> Cors -> BodyParsing -> Routing
- */
+$app->getRouteCollector()->setDefaultInvocationStrategy(new ControllerInvoker());
+
+Database::configure($container->get('settings')['database']);
+
 $app->addRoutingMiddleware();
 $app->addBodyParsingMiddleware();
 $app->add(new CorsMiddleware($container->get('settings')['cors']['allowed_origins']));

@@ -4,37 +4,27 @@ declare(strict_types=1);
 
 namespace App\Modules\Report\Application\ExportCsv;
 
-use App\ApplicationBase\Exceptions\ValidationException;
-use App\Modules\Report\Domain\ReportType;
-use Psr\Http\Message\ResponseInterface as Response;
-use Psr\Http\Message\ServerRequestInterface as Request;
+use App\ApplicationBase\Abstracts\ControllerAbstract;
+use App\Modules\Report\Application\Generate\ReportDTO;
+use App\Modules\Report\Domain\Report;
+use App\Modules\Report\Infra\CsvExporter;
+use Psr\Http\Message\ResponseInterface;
 
-final class ExportCsvController
+class ExportCsvController extends ControllerAbstract
 {
-    public function __construct(private readonly ExportCsvUseCase $useCase)
+    public function __construct(private readonly CsvExporter $exporter)
     {
     }
 
-    public function __invoke(Request $request, Response $response): Response
+    public function run(ReportDTO $dto): ResponseInterface
     {
-        $query = $request->getQueryParams();
-        $type  = $query['type'] ?? '';
+        $rows = Report::getRows($dto->type, $dto->dateFrom, $dto->dateTo);
+        $csv  = $this->exporter->export(Report::CSV_HEADERS[$dto->type->value], $rows);
 
-        if (!in_array($type, ReportType::values(), true)) {
-            throw new ValidationException(['type' => 'Tipo de relatório inválido.']);
-        }
+        $this->response->getBody()->write($csv);
 
-        $filters = [
-            'date_from' => isset($query['date_from']) && $query['date_from'] !== '' ? (string) $query['date_from'] : '',
-            'date_to'   => isset($query['date_to']) && $query['date_to'] !== '' ? (string) $query['date_to'] : '',
-        ];
-
-        $csv = $this->useCase->execute(ReportType::from($type), $filters);
-
-        $response->getBody()->write($csv);
-
-        return $response
+        return $this->response
             ->withHeader('Content-Type', 'text/csv; charset=utf-8')
-            ->withHeader('Content-Disposition', sprintf('attachment; filename="report_%s_%s.csv"', $type, date('Ymd_His')));
+            ->withHeader('Content-Disposition', sprintf('attachment; filename="report_%s_%s.csv"', $dto->type->value, date('Ymd_His')));
     }
 }

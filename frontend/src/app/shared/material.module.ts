@@ -24,7 +24,6 @@ import { MatTableModule } from '@angular/material/table';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-/** Agrupa os módulos do Angular Material usados em toda a aplicação. */
 @NgModule({
   exports: [
     MatAutocompleteModule,

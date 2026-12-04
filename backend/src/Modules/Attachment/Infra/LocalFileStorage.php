@@ -9,13 +9,8 @@ use App\Modules\Attachment\Domain\StoredFile;
 use Psr\Http\Message\UploadedFileInterface;
 use RuntimeException;
 
-/**
- * Serviço de upload local (filesystem).
- * Em produção, troque por S3/S3-compatible implementando a mesma porta.
- */
 final class LocalFileStorage
 {
-    /** Tipo real (detectado pelo conteúdo) => extensão gravada no disco. */
     private const ALLOWED_TYPES = [
         'image/png'        => 'png',
         'image/jpeg'       => 'jpg',
@@ -31,7 +26,7 @@ final class LocalFileStorage
         'application/zip'  => 'zip',
     ];
 
-    private const MAX_SIZE = 10485760; // 10 MB
+    private const MAX_SIZE = 10485760;
 
     public function __construct(private readonly string $baseDir)
     {
@@ -52,14 +47,12 @@ final class LocalFileStorage
             throw new ValidationException(['file' => 'Falha no upload do arquivo.'], 'Falha no upload do arquivo.');
         }
 
-        // o Content-Type e o nome vêm do cliente e podem mentir: o tipo é lido do conteúdo
         $tmpPath  = (string) $file->getStream()->getMetadata('uri');
         $mimeType = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($tmpPath);
         if (!isset(self::ALLOWED_TYPES[$mimeType])) {
             throw new ValidationException(['file' => 'Tipo de arquivo não permitido.'], 'Tipo de arquivo não permitido.');
         }
 
-        // extensão sai do tipo real, nunca do nome enviado (evita gravar .php/.html no disco)
         $storageName = bin2hex(random_bytes(16)) . '.' . self::ALLOWED_TYPES[$mimeType];
         $targetPath  = $this->baseDir . DIRECTORY_SEPARATOR . $storageName;
 

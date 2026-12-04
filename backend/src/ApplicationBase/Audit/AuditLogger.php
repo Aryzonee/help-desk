@@ -6,19 +6,12 @@ namespace App\ApplicationBase\Audit;
 
 use App\ApplicationBase\Database\DatabaseInterface;
 
-/**
- * Log de auditoria em tabela dedicada.
- * Todas as operações sensíveis registram um evento auditável.
- */
 final class AuditLogger
 {
     public function __construct(private readonly DatabaseInterface $db)
     {
     }
 
-    /**
-     * @param array<string, mixed>|null $details
-     */
     public function log(
         ?int $userId,
         string $action,
@@ -37,11 +30,6 @@ final class AuditLogger
         ]);
     }
 
-    /**
-     * Falhas de login recentes para o e-mail e para o IP (usa os registros 'auth.login_failed').
-     *
-     * @return array{email: int, ip: int}
-     */
     public function recentLoginFailures(string $email, ?string $ipAddress, int $minutes): array
     {
         $since = (new \DateTimeImmutable("-{$minutes} minutes"))->format('Y-m-d H:i:s');

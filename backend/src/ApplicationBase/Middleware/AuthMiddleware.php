@@ -13,10 +13,6 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as Handler;
 
-/**
- * Valida o token JWT (Authorization: Bearer ...) e anexa o usuário
- * autenticado à request como atributo `auth_user`.
- */
 final class AuthMiddleware implements MiddlewareInterface
 {
     public const AUTH_USER_ATTRIBUTE = 'auth_user';
@@ -41,8 +37,6 @@ final class AuthMiddleware implements MiddlewareInterface
             throw new UnauthorizedException('Tipo de token inválido.');
         }
 
-        // o token vale até 1h: confere no banco a cada request para que desativação, troca de
-        // perfil e troca de senha tenham efeito imediato, não só no próximo login
         $row = $this->db->fetchOne(
             'SELECT name, email, role, is_active, password_hash FROM users WHERE id = :id',
             ['id' => (int) ($claims['sub'] ?? 0)],

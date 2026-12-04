@@ -10,15 +10,12 @@ use App\Modules\Dashboard\Application\Indicators\IndicatorsController;
 use Psr\Container\ContainerInterface;
 use Slim\Routing\RouteCollectorProxy;
 
-/**
- * Rotas exclusivas do módulo Dashboard.
- */
 final class Router
 {
     public static function register(RouteCollectorProxy $group, ContainerInterface $container): void
     {
-        $group->group('/dashboard', function (RouteCollectorProxy $g): void {
-            $g->get('/indicators', [IndicatorsController::class, '__invoke']);
+        $group->group('/dashboard', function (RouteCollectorProxy $app): void {
+            $app->get('/indicators', [IndicatorsController::class, 'run']);
         })
             ->add(new PermissionMiddleware('admin', 'analyst'))
             ->add($container->get(AuthMiddleware::class));

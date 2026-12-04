@@ -6,18 +6,10 @@ namespace App\ApplicationBase\Exceptions;
 
 use RuntimeException;
 
-/**
- * Base para todas as exceções conhecidas da API.
- * O middleware global de erro converte estas exceções em respostas JSON.
- */
 class ApiException extends RuntimeException
 {
-    /** @var array<int|string, string> */
     private array $errors;
 
-    /**
-     * @param array<int|string, string> $errors erros de validação quando houver
-     */
     public function __construct(
         string $message,
         int $statusCode = 400,
@@ -32,7 +24,6 @@ class ApiException extends RuntimeException
         return $this->getCode();
     }
 
-    /** @return array<int|string, string> */
     public function getErrors(): array
     {
         return $this->errors;

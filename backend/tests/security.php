@@ -2,17 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- * Testes de segurança de regressão: repete contra a API local os ataques da auditoria
- * e falha (exit 1) se algum voltar a funcionar.
- *
- * Pré-requisitos: MySQL com schema + seed (dev) e a API rodando com APP_ENV=dev.
- *   APP_ENV=dev php tests/security.php [http://127.0.0.1:8080/api]
- *
- * Cria os próprios dados (usuário temporário, e-mail aleatório) e apaga tudo no fim;
- * não bloqueia nem altera as contas do seed.
- */
-
 use App\ApplicationBase\Database\PdoDatabase;
 use Firebase\JWT\JWT;
 
@@ -35,7 +24,6 @@ function check(string $name, bool $ok, string $detail = ''): void
     $failures += $ok ? 0 : 1;
 }
 
-/** @return array{0:int,1:array<string,mixed>|null,2:float} status, json, segundos */
 function http(string $method, string $url, ?array $json = null, ?string $token = null, ?array $multipart = null): array
 {
     $ch = curl_init($url);
@@ -84,7 +72,7 @@ try {
     check('token com emissor errado é recusado', $s === 401, "status {$s}");
 
     echo "1. Configuração falha fechada\n";
-    // roda um PHP filho em "produção" (sem APP_ENV) sem passar pelo shell
+
     $runProd = static function (array $args, string $jwtSecret): array {
         $env = getenv();
         unset($env['APP_ENV']);
@@ -165,7 +153,6 @@ try {
         check('cliente não abre chamado de outro cliente', http('GET', "{$api}/tickets/{$otherTicket}", null, $customerToken)[0] === 403);
     }
 } finally {
-    // limpa tudo o que o teste criou
     foreach ($createdAttachmentIds as $id) {
         $name = $db->fetchValue('SELECT storage_name FROM attachments WHERE id = :id', ['id' => $id], ['id']);
         if (is_string($name) && $name !== '') {

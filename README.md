@@ -129,12 +129,16 @@ O backend é um **Modular Monolith**: cada funcionalidade é um módulo vertical
 backend/
 └── src/
     ├── ApplicationBase/          # camada compartilhada de infraestrutura
+    │   ├── Abstracts/            #   ControllerAbstract, DTOAbstract, RepositoryAbstract
+    │   ├── Attributes/           #   #[OptionalAttribute] para campos opcionais do DTO
     │   ├── Audit/                #   AuditLogger (audit_logs)
     │   ├── Auth/                 #   JWT (emissão/validação), AuthenticatedUser
-    │   ├── Database/             #   DatabaseInterface + PdoDatabase (PDO/MySQL)
+    │   ├── Database/             #   Database (conexão estática + transação), PdoDatabase (PDO/MySQL)
+    │   ├── DTO/                  #   IdDTO (rotas que só recebem o {id})
     │   ├── Exceptions/           #   hierarquia de exceções HTTP-aware
-    │   ├── Middleware/           #   Erro global, Auth, Permissão, CORS
+    │   ├── Middleware/           #   DTOBuilder, Erro global, Auth, Permissão, CORS
     │   ├── Response/             #   envelope JSON (ApiResponse, Page)
+    │   ├── Routing/              #   ControllerInvoker (chama run() com o DTO)
     │   ├── Security/             #   PasswordHasher (password_hash, PASSWORD_DEFAULT/bcrypt)
     │   └── Validator/            #   validação por regras (inclui CPF/CNPJ e datas)
     └── Modules/
@@ -148,28 +152,77 @@ backend/
         └── Attachment/           # upload/download de anexos
 ```
 
-Cada caso de uso é uma fatia vertical:
+Cada caso de uso é uma pasta com **Controller + DTO**:
 
 ```
 Modules/<Feature>/
 ├── Application/
-│   └── <CasoDeUso>/
-│       ├── <CasoDeUso>Controller.php    # HTTP, DTO, resposta
-│       ├── <CasoDeUso>RequestDto.php    # DTO de entrada
-│       ├── <CasoDeUso>UseCase.php       # orquestração do caso de uso (independe de HTTP)
-│       └── <CasoDeUso>Validator.php     # validação de entrada (quando necessário)
+│   └── <CasoDeUso>/                  # Create, Search, Update, Delete...
+│       ├── <CasoDeUso>Controller.php # extends ControllerAbstract; único método run(<CasoDeUso>DTO $dto)
+│       └── <CasoDeUso>DTO.php        # extends DTOAbstract; propriedades públicas tipadas + validate()
 ├── Domain/
-│   ├── <Entidade>.php
-│   ├── <Entidade>Repository.php         # interface (porta)
+│   ├── <Entidade>.php                # entidade com `use Actions;`
+│   ├── Actions.php                   # trait: <Entidade>::getById(), ->save()... delegam ao repositório
 │   └── Enums / Value Objects / policies
 ├── Infra/
-│   └── Pdo<Entidade>Repository.php      # implementação (adaptador)
-└── Router.php                           # rotas exclusivas do módulo
+│   └── <Entidade>Repository.php      # métodos estáticos com o SQL (extends RepositoryAbstract)
+└── Router.php                        # rotas do módulo
 ```
 
-Princípios: dependência em interfaces (`UserRepository`, `TicketRepository`...), `Domain` sem
-dependência de HTTP ou banco, injeção de dependência com PHP-DI (autowiring), entrada sempre por
-DTO e saída padronizada pelo envelope `ApiResponse`.
+Fluxo de uma requisição:
+
+```php
+// Router.php
+$app->post('', [CreateController::class, 'run'])
+    ->add(new DTOBuilder(CreateDTO::class));   // monta e valida o DTO a partir do corpo/rota
+
+// CreateController.php
+public function run(CreateDTO $dto): ResponseInterface
+{
+    if (Customer::getByEmail($dto->email) !== null) {   // trait Actions -> CustomerRepository
+        throw new ConflictException('Já existe um cliente com este e-mail.');
+    }
+    $customer = Customer::create(...);
+    $id = $customer->save();
+
+    return $this->replyRequest($customer->toArray(), 201);
+}
+```
+
+- **DTO:** o `DTOBuilder` lê a query string (GET/DELETE) ou o corpo, junta os parâmetros da rota
+  (`{id}`) por cima e preenche as propriedades (`snake_case` do JSON → `camelCase` do DTO), convertendo
+  para o tipo declarado (int, bool, enum, `DateTimeImmutable`). Campo sem valor padrão e sem
+  `#[OptionalAttribute]` é obrigatório. Regras extras (tamanho, e-mail, CPF/CNPJ) ficam em `validate()`.
+- **Buscas:** as propriedades do `SearchDTO` têm os mesmos nomes dos parâmetros da busca, então o
+  controller só espalha: `Customer::search(...$this->getQueryFiltersFromDTO($dto))`.
+- **Persistência:** repositórios estáticos sobre uma conexão única (`Database`); transações com
+  `Database::transaction(fn () => ...)`. Serviços (JWT, hash de senha, auditoria, arquivos) continuam
+  injetados pelo PHP-DI no construtor do controller.
+- **Saída:** `replyRequest()` monta o envelope `ApiResponse` (`{ success, data, meta }`); status 201
+  para criação, 204 sem corpo, e `Page` vira lista paginada.
+
+Troca consciente: a entidade conhece o repositório (estilo Active Record), o que simplifica o código
+mas acopla `Domain` à `Infra` e dificulta testes unitários com mock do banco.
+
+### Frontend
+
+Pastas por tipo; cada componente (standalone) separado em `.ts` + `.html` + `.scss`:
+
+```
+frontend/src/app/
+├── components/shell/          # layout autenticado: menu lateral + barra superior
+├── modules/                   # uma pasta por página (rotas lazy em app.routes.ts)
+│   ├── login/  dashboard/  report-list/
+│   ├── ticket-list/  ticket-form/  ticket-detail/
+│   └── customer-list/  category-list/  user-list/
+├── modals/                    # diálogos MatDialog abertos pelas listas
+│   └── customer-form/  category-form/  user-form/
+├── services/
+│   ├── api/                   # um service HTTP por recurso (customer-service.ts ...)
+│   ├── auth/                  # auth-service, auth-guard, role-guard, auth-interceptor (Bearer)
+│   └── error-handler/         # error-interceptor (401 → refresh/logout) + error-handler-service (snackbar)
+└── shared/                    # MaterialModule e modelos da API
+```
 
 ## Rotas da API
 

@@ -16,9 +16,6 @@ use Psr\Container\ContainerInterface;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
-/**
- * Registra o health check e agrega as rotas de cada módulo sob /api.
- */
 final class Routes
 {
     public static function register(App $app, ContainerInterface $container): void
