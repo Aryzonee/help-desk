@@ -7,14 +7,10 @@ namespace App\ApplicationBase\Database;
 use PDO;
 use RuntimeException;
 
-/**
- * Implementação concreta de DatabaseInterface sobre PDO/MySQL.
- */
 final class PdoDatabase implements DatabaseInterface
 {
     private PDO $pdo;
 
-    /** @param array<string, mixed> $config */
     public function __construct(array $config)
     {
         $dsn = sprintf(
@@ -28,12 +24,10 @@ final class PdoDatabase implements DatabaseInterface
         $this->pdo = new PDO($dsn, $config['username'], $config['password'], [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            // emulação permite repetir o mesmo placeholder (ex.: :q em vários LIKE) — nativo dá HY093.
-            // Seguro contra injeção porque o charset vai no DSN; no PHP 8.1+ os tipos continuam nativos.
+
             PDO::ATTR_EMULATE_PREPARES   => true,
         ]);
 
-        // mesmo fuso do PHP: CURRENT_TIMESTAMP do MySQL e new DateTimeImmutable() ficam consistentes
         $this->pdo->exec(sprintf("SET time_zone = '%s'", date('P')));
     }
 
@@ -102,10 +96,6 @@ final class PdoDatabase implements DatabaseInterface
         $this->pdo->rollBack();
     }
 
-    /**
-     * @param array<string|int, mixed> $params
-     * @param list<string> $intParams nomes dos parâmetros que devem ser ligados como INT
-     */
     private function prepare(string $sql, array $params, array $intParams): \PDOStatement
     {
         $statement = $this->pdo->prepare($sql);

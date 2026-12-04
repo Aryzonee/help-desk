@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\ApplicationBase\Security;
 
-/**
- * Abstrai hash/verificação de senhas (Argon2id quando disponível).
- */
 final class PasswordHasher
 {
     public function hash(string $plainPassword): string

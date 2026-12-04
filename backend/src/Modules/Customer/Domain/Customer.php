@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Customer\Domain;
 
-/**
- * Entidade de domínio: Cliente atendido pelo help desk.
- */
 final class Customer
 {
+    use Actions;
+
     private function __construct(
         private readonly int $id,
         private readonly ?int $userId,
@@ -35,7 +34,6 @@ final class Customer
         );
     }
 
-    /** @param array<string, mixed> $state */
     public static function fromState(array $state): self
     {
         return new self(
@@ -100,7 +98,6 @@ final class Customer
         return $this->isActive;
     }
 
-    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

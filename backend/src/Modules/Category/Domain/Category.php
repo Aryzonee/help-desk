@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Category\Domain;
 
-/**
- * Entidade de domínio: Categoria de chamados (hierárquica).
- */
 final class Category
 {
+    use Actions;
+
     private function __construct(
         private readonly int $id,
         private string $name,
@@ -24,7 +23,6 @@ final class Category
         return new self(0, $name, $description, $parentId, true, new \DateTimeImmutable());
     }
 
-    /** @param array<string, mixed> $state */
     public static function fromState(array $state): self
     {
         return new self(
@@ -72,7 +70,6 @@ final class Category
         return $this->isActive;
     }
 
-    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

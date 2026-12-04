@@ -6,22 +6,12 @@ namespace App\ApplicationBase\Validator;
 
 use App\ApplicationBase\Exceptions\ValidationException;
 
-/**
- * Validador fluente baseado em regras declarativas.
- *
- * $validator = new Validator($data);
- * $validator->required('email')->email('email')->minLength('password', 8);
- * if ($validator->fails()) { throw $validator->exception(); }
- */
 final class Validator
 {
-    /** @var array<string, list<string>> */
     private array $rules = [];
 
-    /** @var array<string, string> */
     private array $lastErrors = [];
 
-    /** @param array<string, mixed> $data */
     public function __construct(private readonly array $data)
     {
     }
@@ -34,7 +24,6 @@ final class Validator
 
     public function optional(string $field): self
     {
-        // Regra neutra: o campo só é validado se estiver presente.
         return $this;
     }
 
@@ -80,7 +69,6 @@ final class Validator
         return $this;
     }
 
-    /** @param list<string> $allowed */
     public function inArray(string $field, array $allowed): self
     {
         $this->rules[$field][] = 'in:' . implode(',', $allowed);
@@ -105,9 +93,6 @@ final class Validator
         return $this;
     }
 
-    /**
-     * Data de filtro vinda da URL (AAAA-MM-DD). Vazio => null; inválida (ex.: "abc", 2026-02-30) => 422.
-     */
     public static function parseQueryDate(mixed $value, string $field): ?\DateTimeImmutable
     {
         if ($value === null || $value === '') {
@@ -121,13 +106,21 @@ final class Validator
         return $date;
     }
 
+    public static function parseQueryDateRange(array $data): void
+    {
+        $from = self::parseQueryDate($data['date_from'] ?? null, 'date_from');
+        $to   = self::parseQueryDate($data['date_to'] ?? null, 'date_to');
+
+        if ($from !== null && $to !== null && $from > $to) {
+            throw new ValidationException(['date_to' => 'A data final não pode ser anterior à data inicial.']);
+        }
+    }
     public function cpfCnpj(string $field): self
     {
         $this->rules[$field][] = 'cpfCnpj';
         return $this;
     }
 
-    /** CPF (11) ou CNPJ (14) só com dígitos, com os dois dígitos verificadores corretos. */
     public static function isValidCpfCnpj(string $doc): bool
     {
         $len = strlen($doc);
@@ -135,7 +128,6 @@ final class Validator
             return false;
         }
 
-        // CPF: pesos 10..2 e 11..2; CNPJ: 5..2,9..2 e 6..2,9..2
         $weights = $len === 11
             ? [range(10, 2), range(11, 2)]
             : [[5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2], [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]];
@@ -166,7 +158,7 @@ final class Validator
                 $error = $this->evaluate($field, $value, $rule);
                 if ($error !== null) {
                     $this->lastErrors[$field] = $error;
-                    // primeira falha por campo é suficiente
+
                     break;
                 }
             }
@@ -175,7 +167,6 @@ final class Validator
         return $this->lastErrors !== [];
     }
 
-    /** @return array<string, string> */
     public function errors(): array
     {
         return $this->lastErrors;
@@ -190,7 +181,6 @@ final class Validator
     {
         [$name, $param] = array_pad(explode(':', $rule, 2), 2, null);
 
-        // Campos opcionais vazios passam por todas as regras, exceto 'required'.
         if ($name !== 'required' && $this->isEmpty($value)) {
             return null;
         }

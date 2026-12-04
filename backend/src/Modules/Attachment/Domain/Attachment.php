@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\Attachment\Domain;
 
-/**
- * Entidade de domínio: Anexo de chamado.
- */
 final class Attachment
 {
+    use Actions;
+
     private function __construct(
         private readonly int $id,
         private readonly int $ticketId,
@@ -32,7 +31,6 @@ final class Attachment
         return new self(0, $ticketId, $uploaderId, $originalName, $storageName, $mimeType, $sizeBytes, new \DateTimeImmutable());
     }
 
-    /** @param array<string, mixed> $state */
     public static function fromState(array $state): self
     {
         return new self(
@@ -82,7 +80,6 @@ final class Attachment
         return $this->sizeBytes;
     }
 
-    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

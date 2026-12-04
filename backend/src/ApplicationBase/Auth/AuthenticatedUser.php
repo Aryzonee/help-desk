@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace App\ApplicationBase\Auth;
 
-/**
- * Usuário autenticado, derivado dos claims do JWT validado.
- * É anexado à Request pelo AuthMiddleware e consumido pelos controllers/use cases.
- */
 final class AuthenticatedUser
 {
     public function __construct(
@@ -18,9 +14,6 @@ final class AuthenticatedUser
     ) {
     }
 
-    /**
-     * @param array<string, mixed> $claims
-     */
     public static function fromClaims(array $claims): self
     {
         return new self(

@@ -12,12 +12,6 @@ use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as Handler;
 use Psr\Log\LoggerInterface;
 
-/**
- * Tratamento global de exceções (middleware mais externo).
- *
- * - ApiException e derivadas  -> JSON com status/mensagem adequados
- * - Qualquer outra exceção    -> JSON 500 e log do erro
- */
 final class ErrorHandlerMiddleware implements MiddlewareInterface
 {
     public function __construct(
@@ -52,7 +46,6 @@ final class ErrorHandlerMiddleware implements MiddlewareInterface
         }
     }
 
-    /** Slim PSR-7 injeta a Response base através do handler; aqui criamos uma nova. */
     private function newResponse(): Response
     {
         return new \Slim\Psr7\Response();

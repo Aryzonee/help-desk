@@ -9,15 +9,10 @@ use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface as Handler;
 
-/**
- * Habilita CORS para o frontend (Angular dev server, etc.).
- */
 final class CorsMiddleware implements MiddlewareInterface
 {
-    /** @var list<string> */
     private readonly array $allowedOrigins;
 
-    /** @param list<string> $allowedOrigins */
     public function __construct(array $allowedOrigins)
     {
         $this->allowedOrigins = $allowedOrigins;

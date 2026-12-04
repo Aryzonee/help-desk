@@ -6,12 +6,10 @@ namespace App\Modules\Ticket\Domain;
 
 use App\ApplicationBase\Exceptions\DomainException;
 
-/**
- * Entidade de domínio: Chamado.
- * Encapsula as transições de estado e a abertura de um novo chamado.
- */
 final class Ticket
 {
+    use Actions;
+
     private function __construct(
         private readonly int $id,
         private readonly string $number,
@@ -29,9 +27,6 @@ final class Ticket
     ) {
     }
 
-    /**
-     * Abre um novo chamado.
-     */
     public static function open(
         string $number,
         string $subject,
@@ -63,7 +58,6 @@ final class Ticket
         );
     }
 
-    /** @param array<string, mixed> $state */
     public static function fromState(array $state): self
     {
         return new self(
@@ -83,9 +77,6 @@ final class Ticket
         );
     }
 
-    /**
-     * Lança DomainException se a transição não for permitida.
-     */
     public function changeStatus(TicketStatus $newStatus): void
     {
         if (!$this->status->canTransitionTo($newStatus)) {
@@ -106,6 +97,10 @@ final class Ticket
     public function assign(?int $analystUserId): void
     {
         $this->assignedTo = $analystUserId;
+
+        if ($analystUserId !== null && $this->status === TicketStatus::OPEN) {
+            $this->changeStatus(TicketStatus::IN_PROGRESS);
+        }
     }
 
     public function updateDetails(string $subject, string $description, ?int $categoryId, TicketPriority $priority, ?\DateTimeImmutable $dueAt): void
@@ -192,7 +187,6 @@ final class Ticket
         return $this->closedAt;
     }
 
-    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

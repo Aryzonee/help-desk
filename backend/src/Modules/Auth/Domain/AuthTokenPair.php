@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Auth\Domain;
 
-/**
- * Value object: par de tokens (access + refresh) retornado na autenticação.
- */
 final class AuthTokenPair
 {
     private function __construct(
@@ -22,7 +19,6 @@ final class AuthTokenPair
         return new self($accessToken, $refreshToken, 'Bearer', 3600);
     }
 
-    /** @return array<string, mixed> */
     public function toArray(): array
     {
         return [

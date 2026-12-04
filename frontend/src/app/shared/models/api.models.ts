@@ -1,4 +1,3 @@
-/** Envelope retornado pela API. */
 export interface ApiResponse<T> {
   success: boolean;
   data: T;
@@ -19,7 +18,6 @@ export interface Paged<T> {
   meta: PageMeta;
 }
 
-// ------------------------------------------------------------------ Auth
 export interface LoginResponse {
   access_token: string;
   refresh_token: string;
@@ -40,7 +38,6 @@ export interface MeResponse {
   customer_id: number | null;
 }
 
-// ------------------------------------------------------------------ Users
 export interface User {
   id: number;
   name: string;
@@ -51,7 +48,6 @@ export interface User {
   created_at: string;
 }
 
-// -------------------------------------------------------------- Customers
 export interface Customer {
   id: number;
   user_id: number | null;
@@ -63,7 +59,6 @@ export interface Customer {
   created_at: string;
 }
 
-// ------------------------------------------------------------- Categories
 export interface Category {
   id: number;
   name: string;
@@ -73,7 +68,6 @@ export interface Category {
   created_at: string;
 }
 
-// --------------------------------------------------------------- Tickets
 export type TicketStatus = 'open' | 'in_progress' | 'waiting_customer' | 'resolved' | 'closed';
 export type TicketPriority = 'low' | 'medium' | 'high' | 'urgent';
 
@@ -131,7 +125,6 @@ export interface TicketDetailResponse {
   history: HistoryEntry[];
 }
 
-// ------------------------------------------------------------- Attachments
 export interface Attachment {
   id: number;
   ticket_id: number;
@@ -142,7 +135,6 @@ export interface Attachment {
   created_at: string;
 }
 
-// -------------------------------------------------------------- Dashboard
 export interface Indicators {
   totals: Record<string, number>;
   by_status: { status: string; total: string }[];
@@ -160,7 +152,6 @@ export interface Indicators {
   }[];
 }
 
-// ---------------------------------------------------------------- Reports
 export type ReportType = 'by_status' | 'by_priority' | 'by_category' | 'by_analyst';
 
 export const REPORT_TYPE_LABELS: Record<ReportType, string> = {

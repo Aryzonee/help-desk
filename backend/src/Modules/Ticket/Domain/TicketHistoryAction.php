@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Ticket\Domain;
 
-/**
- * Tipos de evento registrados no histórico do chamado.
- */
 enum TicketHistoryAction: string
 {
     case CREATED = 'created';

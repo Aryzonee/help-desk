@@ -2,14 +2,6 @@
 
 declare(strict_types=1);
 
-/**
- * Seed do banco: cria usuário admin, analista, cliente + categorias.
- *
- * Uso:
- *   php bin/seed.php
- *   php bin/seed.php admin@helpdesk.local Admin@12345
- */
-
 use App\ApplicationBase\Database\PdoDatabase;
 
 require __DIR__ . '/../vendor/autoload.php';
@@ -17,7 +9,6 @@ require __DIR__ . '/../vendor/autoload.php';
 $config = require __DIR__ . '/../config/app.php';
 $db = new PdoDatabase($config['database']);
 
-// fora de dev as senhas padrão do README seriam credenciais conhecidas por qualquer um
 if ($config['app']['env'] !== 'dev') {
     $publicPasswords = ['Admin@12345', 'Analista@12345', 'Cliente@12345'];
     $given = array_slice($argv, 1, 6);
@@ -36,7 +27,6 @@ $adminPass  = $argv[2] ?? 'Admin@12345';
 
 echo "== Help Desk - Seed ==\n";
 
-// ---------------------------------------------------------------- Admin
 $existing = $db->fetchOne('SELECT id FROM users WHERE email = :email', ['email' => $adminEmail]);
 if ($existing === null) {
     $db->insert('users', [
@@ -51,7 +41,6 @@ if ($existing === null) {
     echo "Admin já existe: {$adminEmail}\n";
 }
 
-// ------------------------------------------------------------- Analista
 $analystEmail = $argv[3] ?? 'analista@helpdesk.local';
 $analystPass  = $argv[4] ?? 'Analista@12345';
 
@@ -67,7 +56,6 @@ if ($existing === null) {
     echo "Analista criado: {$analystEmail}\n";
 }
 
-// -------------------------------------------------------------- Cliente
 $customerEmail = $argv[5] ?? 'cliente@helpdesk.local';
 $customerPass  = $argv[6] ?? 'Cliente@12345';
 
@@ -87,7 +75,7 @@ if ($existing === null) {
             'user_id'   => $customerUserId,
             'name'      => 'Cliente Exemplo',
             'email'     => $customerEmail,
-            'document'  => '39053344705', // CPF válido (dígitos verificadores corretos)
+            'document'  => '39053344705',
             'phone'     => '(11) 99999-0000',
             'is_active' => 1,
         ]);
@@ -95,7 +83,6 @@ if ($existing === null) {
     echo "Cliente criado: {$customerEmail}\n";
 }
 
-// ----------------------------------------------------------- Categorias
 $categories = [
     ['name' => 'Infraestrutura', 'description' => 'Problemas de rede, servidores e equipamentos', 'parent_id' => null],
     ['name' => 'Hardware', 'description' => 'Computadores, impressoras e periféricos', 'parent_id' => null],

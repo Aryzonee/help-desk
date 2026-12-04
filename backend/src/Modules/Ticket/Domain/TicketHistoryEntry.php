@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\Ticket\Domain;
 
-/**
- * Entidade de domínio: linha do histórico do chamado.
- */
 final class TicketHistoryEntry
 {
     private function __construct(
@@ -19,17 +16,6 @@ final class TicketHistoryEntry
     ) {
     }
 
-    public static function record(
-        int $ticketId,
-        ?int $userId,
-        TicketHistoryAction $action,
-        string $description,
-        \DateTimeImmutable $createdAt,
-    ): self {
-        return new self($ticketId, $userId, null, $action, $description, $createdAt);
-    }
-
-    /** @param array<string, mixed> $state */
     public static function fromState(array $state): self
     {
         return new self(

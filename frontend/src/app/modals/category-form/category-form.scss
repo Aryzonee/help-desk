@@ -1,0 +1,2 @@
+.dialog-form { display: flex; flex-direction: column; gap: 4px; min-width: 380px; }
+@media (max-width: 600px) { .dialog-form { min-width: 0; } }

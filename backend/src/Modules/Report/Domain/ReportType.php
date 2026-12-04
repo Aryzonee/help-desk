@@ -11,7 +11,6 @@ enum ReportType: string
     case BY_CATEGORY = 'by_category';
     case BY_ANALYST = 'by_analyst';
 
-    /** @return list<string> */
     public static function values(): array
     {
         return array_map(static fn (self $type): string => $type->value, self::cases());

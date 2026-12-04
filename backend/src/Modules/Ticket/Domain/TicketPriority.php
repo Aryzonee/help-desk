@@ -21,7 +21,6 @@ enum TicketPriority: string
         };
     }
 
-    /** @return list<string> */
     public static function values(): array
     {
         return array_map(static fn (self $priority): string => $priority->value, self::cases());

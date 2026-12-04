@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\User\Domain;
 
-/**
- * Perfis de acesso do sistema.
- */
 enum UserRole: string
 {
     case ADMIN = 'admin';
@@ -37,7 +34,6 @@ enum UserRole: string
         };
     }
 
-    /** @return list<string> */
     public static function values(): array
     {
         return array_map(static fn (self $role): string => $role->value, self::cases());

@@ -6,12 +6,6 @@ namespace App\ApplicationBase\Response;
 
 use Psr\Http\Message\ResponseInterface as Response;
 
-/**
- * Formata as respostas da API em um envelope JSON consistente:
- *
- * Sucesso:  { "success": true,  "data": ..., "meta": ... }
- * Erro:     { "success": false, "message": "...", "errors": {...} }
- */
 final class ApiResponse
 {
     public static function ok(Response $response, mixed $data = null, array $meta = []): Response
@@ -39,9 +33,6 @@ final class ApiResponse
         ]);
     }
 
-    /**
-     * @param array<int|string, string> $errors
-     */
     public static function error(Response $response, string $message, int $status = 400, array $errors = []): Response
     {
         $payload = ['success' => false, 'message' => $message];
